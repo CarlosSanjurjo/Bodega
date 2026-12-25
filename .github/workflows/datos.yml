@@ -1,0 +1,26 @@
+name: Actualizar base de datos
+on:
+  schedule:
+    - cron: '30 4 * * 1'   # cada lunes
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  datos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Zonas oficiales del mundo
+        run: node scripts/mundo.mjs
+      - name: Marcas (Open Food Facts)
+        run: node scripts/marcas.mjs
+      - name: Guardar cambios
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add datos/
+          git diff --cached --quiet || (git commit -m "Actualizar base de datos" && git push)

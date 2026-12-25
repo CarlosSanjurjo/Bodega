@@ -1,0 +1,1401 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>La Bodega de Papá</title>
+<meta name="claude:search" content="App personal para llevar el inventario de vinos y aceites de oliva repartidos en varias bodegas. Se escanea el código de barras o se lee la etiqueta con la cámara, y la app muestra un semáforo de cuándo beber cada vino y de la frescura de cada aceite. Incluye diario de catas, noticias y ferias del vino, valor de la colección y estadísticas. Estilo minimalista en granate, crema y verde oliva, para móvil y ordenador, parecido a CellarTracker o Vivino.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#5c1626">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bodega">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f0e6,#170f11);--card:light-dark(#fffcf7,#221719);--ink:light-dark(#2a1a1d,#f2e8e3);--mut:light-dark(#76655f,#b4a29d);
+--line:light-dark(#e6dacb,#3a2a2e);--soft:light-dark(#f1e7da,#2e2124);--wine:light-dark(#6b1e2e,#e0899a);--wineD:#5c1626;--olive:light-dark(#566222,#b9c871);--oliveD:#4a551c;
+--ok:light-dark(#2f7a45,#7fcf93);--wait:light-dark(#a86a12,#e8b35c);--now:light-dark(#b3261e,#ff8a80);--na:var(--mut);
+--serif:"Cormorant Garamond",Georgia,"Times New Roman",serif;--sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{min-height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 var(--sans);font-variant-numeric:lining-nums;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--wine);outline-offset:2px}
+h1,h2,h3{font-family:var(--serif);font-weight:600;line-height:1.05;margin:0}
+a{color:var(--wine)}
+.wrap{max-width:780px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+.meta{color:var(--mut);font-size:14.5px}
+
+/* Barra lateral (ordenador) */
+.side{display:none}
+@media(min-width:1000px){
+  .app{display:grid;grid-template-columns:272px minmax(0,1fr)}
+  .side{display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh;overflow:auto;background:var(--card);border-right:1px solid var(--line);padding:26px 18px}
+  .side .brand{font-family:var(--serif);font-size:30px;font-weight:600;line-height:1.05;color:var(--wine);margin:0 6px 18px}
+  .side nav button{display:flex;gap:12px;align-items:center;width:100%;background:none;border:0;border-radius:12px;padding:10px 12px;font-size:16px;text-align:left;min-height:46px}
+  .side nav button svg{width:22px;height:22px;flex:none}
+  .side nav button[aria-current=page]{background:var(--soft);color:var(--wine);font-weight:600}
+  .side h4{margin:22px 12px 6px;font-size:13px;font-weight:600;color:var(--mut)}
+  .side .pl{display:flex;justify-content:space-between;gap:8px;width:100%;background:none;border:0;border-radius:10px;padding:8px 12px;text-align:left;font-size:15px;min-height:42px;align-items:center}
+  .side .pl[aria-current=true]{background:var(--soft);font-weight:600}
+  .side .pl em{font-style:normal;color:var(--mut);font-size:13px}
+  .side .acts{margin-top:auto;display:grid;gap:8px;padding-top:18px}
+  nav.tabs,.fab{display:none!important}
+  .wrap{max-width:1180px;padding-left:40px;padding-right:40px}
+  .list{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
+  .back{justify-content:flex-end!important;align-items:stretch!important}
+  .sheet{max-width:580px!important;height:100%;max-height:100%!important;border-radius:0!important}
+  .sheet .grab{display:none}
+  .list,.tl{padding-bottom:60px!important}
+  .kpis{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+  .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px;align-items:start}
+}
+
+/* Cabecera */
+.hero{background:var(--wineD);color:#f7ece4;padding-top:max(20px,env(safe-area-inset-top));position:relative;overflow:hidden}
+.hero.oil{background:var(--oliveD)}
+.hero .wrap{position:relative;z-index:1;padding-bottom:24px}
+.hero h1{font-size:clamp(34px,7vw,52px);color:#fbf3ec;margin-top:6px}
+.hero .sub{opacity:.82;font-size:15px;margin-top:4px}
+.big{display:flex;flex-wrap:wrap;gap:8px 30px;margin-top:16px;align-items:flex-end}
+.big b{display:block;font-family:var(--serif);font-size:clamp(36px,8vw,54px);font-weight:600;line-height:1}
+.big span{font-size:14px;opacity:.85}
+.gain{display:inline-block;margin-top:8px;background:rgba(255,255,255,.14);border-radius:99px;padding:3px 12px;font-size:14px}
+.rack{position:absolute;right:-30px;top:10px;width:min(52vw,340px);opacity:.9;pointer-events:none}
+@media(max-width:640px){.rack{width:min(42vw,200px);right:-36px;top:4px;opacity:.45}}
+.hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.hbtn{background:#f7ece4;color:var(--wineD);border:0;border-radius:99px;padding:11px 18px;font-weight:600;min-height:46px;display:inline-flex;gap:8px;align-items:center}
+.hbtn svg{width:20px;height:20px}
+.hero.oil .hbtn{color:var(--oliveD)}
+.hbtn.ghost{background:transparent;color:#f7ece4;border:1.5px solid rgba(247,236,228,.5)}
+
+/* Bodegas */
+.places{display:flex;gap:8px;overflow-x:auto;padding:16px 0 4px;scrollbar-width:none}
+.placehead{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin:10px 0 4px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center}
+.placehead h2{font-size:28px}
+.zones{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.zones span{background:var(--soft);border-radius:99px;padding:3px 11px;font-size:13.5px}
+.zh{font-family:var(--serif);font-size:22px;font-weight:600;margin:14px 2px 0;grid-column:1/-1;display:flex;gap:10px;align-items:baseline}
+.zh small{font-family:var(--sans);font-size:13px;color:var(--mut);font-weight:400}
+
+/* Herramientas */
+.tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin:12px 0 10px}
+.search{width:100%;min-height:48px;border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:10px 14px;font-size:17px}
+.tools select,.row2 select{min-height:48px;border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:8px 12px;font-size:16px;max-width:100%}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+.chip{flex:none;border:1.5px solid var(--line);background:var(--card);border-radius:99px;padding:8px 15px;font-size:15px;min-height:42px;display:inline-flex;align-items:center;gap:7px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip .n{opacity:.6;font-size:13px}
+.chip.add{border-style:dashed;color:var(--wine)}
+.dot{width:8px;height:8px;border-radius:50%;background:currentColor;display:inline-block}
+.row2{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.row2 select{flex:1 1 150px}
+
+/* Tarjetas */
+.list{display:grid;gap:12px;padding-bottom:130px;align-items:start}
+.card{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px 12px 12px;text-align:left;width:100%}
+.card:hover{border-color:color-mix(in srgb,var(--wine) 35%,var(--line))}
+.thumb{width:64px;height:84px;border-radius:12px;background:var(--soft);display:grid;place-items:center;overflow:hidden;flex:none}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.thumb svg{height:74px}
+.card h3{font-size:22px;overflow-wrap:anywhere}
+.loc{font-size:14px;margin-top:5px;display:flex;gap:6px;align-items:center;color:var(--mut)}
+.loc svg{flex:none}
+.qty{font-family:var(--serif);font-size:30px;font-weight:700;text-align:center;line-height:1}
+.qty small{display:block;font-family:var(--sans);font-size:12px;font-weight:500;color:var(--mut);margin-top:3px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;margin-top:6px;padding:3px 10px;border-radius:99px;background:color-mix(in srgb,currentColor 12%,transparent)}
+.pill::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.s-ok{color:var(--ok)}.s-wait{color:var(--wait)}.s-now{color:var(--now)}.s-na{color:var(--na)}
+.empty{text-align:center;color:var(--mut);padding:40px 10px;grid-column:1/-1}
+.empty h3{font-size:28px;color:var(--ink);margin-bottom:6px}
+.sample{font-size:13.5px;color:var(--mut);margin:6px 0 10px;display:flex;gap:4px 12px;align-items:center;flex-wrap:wrap}
+.link{background:none;border:0;color:var(--wine);text-decoration:underline;padding:6px 0;font-size:14.5px;min-height:36px}
+
+/* Navegación móvil */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:10}
+nav.tabs .wrap{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding-left:2px;padding-right:2px}
+nav.tabs button{background:none;border:0;padding:9px 0 10px;display:grid;justify-items:center;gap:3px;font-size:12px;color:var(--mut);min-height:60px;min-width:0}
+nav.tabs button svg{width:25px;height:25px}
+nav.tabs button[aria-current=page]{color:var(--wine);font-weight:600}
+.fab{position:fixed;right:max(18px,calc(50vw - 372px));bottom:calc(80px + env(safe-area-inset-bottom));width:64px;height:64px;border-radius:50%;border:0;background:var(--wineD);color:#fff;box-shadow:0 8px 24px rgba(60,10,20,.35);z-index:11;display:grid;place-items:center}
+.fab.oil{background:var(--oliveD)}
+.fab svg{width:30px;height:30px}
+
+/* Hojas */
+.back{position:fixed;inset:0;background:rgba(20,8,10,.5);z-index:20;display:none;align-items:flex-end;justify-content:center}
+.back.open{display:flex}
+.sheet{background:var(--bg);width:100%;max-width:780px;max-height:92%;overflow:auto;border-radius:24px 24px 0 0;padding:8px 0 calc(28px + env(safe-area-inset-bottom));overscroll-behavior:contain}
+.sheet .wrap{padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+.shead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:6px 0 14px}
+.shead h2{font-size:30px}
+.x{background:var(--card);border:1px solid var(--line);width:46px;height:46px;border-radius:50%;font-size:20px;flex:none}
+.grab{width:44px;height:5px;border-radius:9px;background:var(--line);margin:4px auto 8px}
+
+/* Formularios */
+.kind{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.kind button{border:1.5px solid var(--line);background:var(--card);border-radius:14px;min-height:52px;font-weight:600}
+.kind button[aria-pressed=true].w{background:var(--wineD);color:#fff;border-color:var(--wineD)}
+.kind button[aria-pressed=true].o{background:var(--oliveD);color:#fff;border-color:var(--oliveD)}
+label.f{display:block;margin-bottom:14px;font-size:15px;font-weight:500}
+label.f input,label.f select,label.f textarea{display:block;width:100%;margin-top:6px;min-height:50px;border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:11px 14px;font-size:17px;font-weight:400}
+label.f textarea{min-height:90px;resize:vertical}
+.req{color:var(--wine)}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+details.more{border-top:1px solid var(--line);margin-top:4px;padding-top:6px}
+details.more summary{cursor:pointer;font-weight:600;padding:12px 0;color:var(--wine);list-style:none;min-height:44px}
+details.more summary::-webkit-details-marker{display:none}
+details.more summary::before{content:"+ "}
+details.more[open] summary::before{content:"− "}
+.btn{border:0;border-radius:14px;min-height:52px;padding:12px 18px;font-weight:600;background:var(--wineD);color:#fff;width:100%;font-size:17px;display:inline-flex;align-items:center;justify-content:center;gap:10px;text-decoration:none}
+.btn svg{width:22px;height:22px;flex:none}
+.btn.oil{background:var(--oliveD)}
+.btn.sec{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}
+.btn.danger{background:transparent;color:var(--now);border:1.5px solid color-mix(in srgb,var(--now) 40%,transparent)}
+.btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.photo{display:flex;gap:14px;align-items:center;margin-bottom:16px}
+.photo .thumb{width:72px;height:94px}
+.photo .grow{flex:1;display:grid;gap:8px}
+.filebtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1.5px dashed var(--line);border-radius:14px;min-height:50px;padding:10px 16px;width:100%;background:var(--card);font-weight:500;cursor:pointer;font-size:16px}
+.filebtn svg{width:20px;height:20px}
+.err{color:var(--now);font-size:14px;margin:-6px 0 12px;display:none}
+.stars{display:flex;gap:4px;margin-top:6px}
+.stars button{border:0;background:none;font-size:34px;line-height:1;padding:4px;color:var(--line);min-width:44px;min-height:44px}
+.stars button.on{color:#c8961e}
+.found{background:color-mix(in srgb,var(--ok) 10%,var(--card));border:1px solid color-mix(in srgb,var(--ok) 30%,transparent);border-radius:14px;padding:10px 14px;margin-bottom:14px;font-size:15px}
+.bnote{margin:6px 0 12px;display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap}
+.found.warn{background:color-mix(in srgb,var(--wait) 10%,var(--card));border-color:color-mix(in srgb,var(--wait) 30%,transparent)}
+
+/* Escáner */
+.scanopts{display:grid;gap:12px}
+.scanopt{display:grid;grid-template-columns:56px minmax(0,1fr);gap:14px;align-items:center;background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:16px;text-align:left;width:100%;cursor:pointer}
+.scanopt .ic{width:56px;height:56px;border-radius:14px;background:var(--wineD);color:#fff;display:grid;place-items:center}
+.scanopt .ic svg{width:30px;height:30px}
+.scanopt b{font-size:18px;display:block}
+.scanopt span span{color:var(--mut);font-size:14.5px}
+#reader{width:100%;border-radius:16px;overflow:hidden;background:#000;min-height:240px}
+#reader video{width:100%!important;border-radius:16px}
+.prog{height:8px;background:var(--soft);border-radius:9px;overflow:hidden;margin:14px 0 6px}
+.prog i{display:block;height:100%;background:var(--wine);width:0;transition:width .2s}
+
+/* Detalle */
+.dtop{display:grid;grid-template-columns:110px minmax(0,1fr);gap:18px;align-items:center;margin-bottom:16px}
+.dtop .thumb{width:110px;height:146px;border-radius:16px}
+.dtop .thumb svg{height:128px}
+.dtop h2{font-size:32px;overflow-wrap:anywhere}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin:14px 0}
+.facts div{background:var(--card);padding:10px 14px}
+.facts dt{font-size:13px;color:var(--mut)}
+.facts dd{margin:2px 0 0;font-weight:500;overflow-wrap:anywhere}
+.facts div:last-child:nth-child(odd){grid-column:1/-1}
+.status-box{border-radius:16px;padding:14px 16px;background:color-mix(in srgb,currentColor 10%,var(--card));margin:6px 0 4px}
+.status-box strong{display:block;font-size:18px}
+.status-box span{color:var(--ink);font-size:15px}
+.notes{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;white-space:pre-wrap;margin:12px 0}
+.ext{display:flex;gap:8px 16px;flex-wrap:wrap;font-size:15px;margin:10px 0}
+.glist{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1000px){.glist{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.gh{font-family:var(--serif);font-size:24px;font-weight:600;margin:22px 2px 8px;display:flex;gap:10px;align-items:baseline}
+.gh small{font-family:var(--sans);font-size:13px;color:var(--mut);font-weight:400}
+.gi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;text-align:left;width:100%;color:inherit;font:inherit}
+.gi b{font-size:17px;font-weight:600}
+.gi .meta{display:block;font-size:14px;margin-top:1px}
+.gi em{font-style:normal;font-size:13px;font-weight:600;color:var(--wine);background:color-mix(in srgb,var(--wine) 10%,transparent);border-radius:99px;padding:3px 10px;white-space:nowrap}
+.gi.o em{color:var(--oliveD);background:color-mix(in srgb,var(--olive) 14%,transparent)}
+.cat{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.02em;color:var(--mut);border:1px solid var(--line);border-radius:6px;padding:0 5px;margin-left:6px;vertical-align:2px}
+.dobox{display:grid;gap:3px;width:100%;text-align:left;background:color-mix(in srgb,var(--wine) 6%,var(--card));border:1px solid color-mix(in srgb,var(--wine) 18%,var(--line));border-radius:16px;padding:12px 14px;margin:12px 0;color:inherit;font:inherit}
+.dobox.o{background:color-mix(in srgb,var(--olive) 8%,var(--card));border-color:color-mix(in srgb,var(--olive) 25%,var(--line))}
+.dobox small{font-size:12.5px;font-weight:600;color:var(--mut)}
+.dobox b{font-family:var(--serif);font-size:22px}
+.dobox .go{color:var(--wine);font-weight:600;font-size:14.5px;margin-top:4px}
+.dobox.o .go{color:var(--oliveD)}
+.hint{font-size:14px;color:var(--ok);margin:-6px 0 12px}
+.sugg{display:grid;margin:-8px 0 14px;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 8px 24px rgba(40,10,20,.12)}
+.sugg button{display:grid;text-align:left;gap:1px;padding:9px 14px;background:none;border:0;border-top:1px solid var(--line);color:inherit;font:inherit;min-height:48px}
+.sugg button:first-child{border-top:0}
+.sugg b{font-weight:600}.sugg span{font-size:13.5px;color:var(--mut)}
+.src{font-size:13px;color:var(--mut);margin:10px 2px 0}
+.src a{color:inherit}
+.codes{font-family:ui-monospace,monospace;font-size:13px;overflow-wrap:anywhere}
+.ext a{min-height:36px;display:inline-flex;align-items:center}
+
+/* Catas */
+.tl{display:grid;gap:12px;padding-bottom:130px;align-items:start}
+.t{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+.t h3{font-size:22px}
+.t .r{color:#c8961e;font-size:19px;letter-spacing:2px}
+.t p{margin:6px 0 0}
+
+/* Noticias */
+.newsgrid{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.news{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;display:grid;gap:4px;text-decoration:none;color:inherit}
+.news:hover{border-color:color-mix(in srgb,var(--wine) 35%,var(--line))}
+.news h3{font-size:21px;line-height:1.15}
+.news .src{font-size:13.5px;color:var(--mut)}
+.news .tag{font-size:12.5px;font-weight:600;color:var(--olive)}
+.ev{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px;align-items:center}
+.ev .day{background:var(--wineD);color:#fff;border-radius:14px;text-align:center;padding:8px 0;line-height:1.05}
+.ev .day b{display:block;font-family:var(--serif);font-size:28px}
+.ev .day span{font-size:12px}
+.ev h3{font-size:21px}
+.ev .pub{font-size:12.5px;font-weight:600;color:var(--ok)}
+.ev .pro{font-size:12.5px;font-weight:600;color:var(--mut)}
+
+/* Resumen */
+.sec{margin:26px 0 8px}
+.sec h2{font-size:28px;margin-bottom:12px}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+.kpi b{display:block;font-family:var(--serif);font-size:38px;line-height:1.05}
+.kpi span{color:var(--mut);font-size:14px}
+.bars{display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 4.6em;gap:10px;align-items:center;font-size:15px}
+.bar .tr{height:14px;background:var(--soft);border-radius:9px;overflow:hidden}
+.bar .fl{height:100%;background:var(--wine);border-radius:9px}
+.bar .fl.o{background:var(--olive)}
+.bar em{font-style:normal;text-align:right;font-weight:600}
+.bar .lb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cols{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;align-items:end;height:130px;margin-top:6px}
+.cols div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%;font-size:12px;color:var(--mut)}
+.cols i{display:block;width:100%;background:var(--wine);border-radius:6px 6px 2px 2px;min-height:2px}
+.vals{display:grid;gap:8px}
+.val{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;align-items:center;width:100%}
+.val b{font-family:var(--serif);font-size:20px;font-weight:600;overflow-wrap:anywhere}
+.val em{font-style:normal;font-weight:600;text-align:right}
+.up{color:var(--ok)}.down{color:var(--now)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:12px}
+.panel p{margin:0;color:var(--mut);font-size:15px}
+.mini{border:1.5px solid var(--line);background:var(--bg);border-radius:12px;min-height:44px;min-width:44px;padding:6px 12px;font-size:15px}
+.plrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding-bottom:10px}
+textarea.out{width:100%;min-height:140px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);padding:10px;font:13px/1.4 ui-monospace,monospace}
+
+/* Sugerencia */
+.pick{text-align:center;padding:8px 0}
+.pick .thumb{width:120px;height:160px;margin:0 auto 14px;border-radius:18px}
+.pick .thumb svg{height:140px}
+.pick h3{font-size:34px}
+
+/* Aviso */
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(156px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 12px 10px 18px;display:none;align-items:center;gap:14px;z-index:30;max-width:calc(100% - 32px);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+@media(min-width:1000px){.toast{bottom:28px}}
+.toast.show{display:flex}
+.toast button{background:none;border:0;color:inherit;font-weight:700;text-decoration:underline;min-height:40px;padding:0 6px}
+@media(prefers-reduced-motion:no-preference){.sheet{animation:up .22s ease-out}@keyframes up{from{transform:translateY(30px);opacity:.6}}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side" aria-label="Menú">
+    <div class="brand" id="brand">La Bodega de Papá</div>
+    <nav id="sideNav"></nav>
+    <h4>Mis bodegas</h4>
+    <div id="sidePlaces"></div>
+    <div class="acts">
+      <button class="btn" data-act="scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 9v6M11 9v6M14 9v6M17 9v6"/></svg>Escanear botella</button>
+      <button class="btn sec" data-act="add">Añadir a mano</button>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="hero" id="hero">
+      <svg class="rack" viewBox="0 0 330 200" aria-hidden="true" id="rack"></svg>
+      <div class="wrap" id="heroIn"><div class="sub">Cargando la bodega…</div></div>
+    </header>
+    <main class="wrap" id="view"></main>
+  </div>
+</div>
+
+<button class="fab" id="fab" aria-label="Añadir botella"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+<nav class="tabs" aria-label="Secciones"><div class="wrap" id="tabNav"></div></nav>
+
+<div class="back" id="back"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="toastBtn">Deshacer</button></div>
+
+<script src="catalogo.js"></script>
+<script>
+{
+/* ================= utilidades ================= */
+const $=s=>document.querySelector(s);
+const $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-5);
+const pad=n=>String(n).padStart(2,'0');
+const dstr=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>dstr(new Date());
+const parseD=s=>{if(!s)return null;const[y,m,d]=String(s).split('-').map(Number);if(!y)return null;return new Date(y,(m||1)-1,d||1)};
+const monthsSince=s=>{const d=parseD(s);return d?(Date.now()-d)/(864e5*30.44):null};
+const daysSince=s=>{const d=parseD(s);return d?Math.floor((Date.now()-d)/864e5):null};
+const num=v=>{if(v===''||v==null)return null;const n=parseFloat(String(v).replace(',','.'));return isNaN(n)?null:n};
+const EUR=new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR',maximumFractionDigits:0});
+const eur=n=>n==null||isNaN(n)?'—':EUR.format(n);
+const pct=n=>(n>0?'+':'')+n.toLocaleString('es-ES',{maximumFractionDigits:1})+' %';
+const fmtD=s=>{const d=parseD(s);return d?d.toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'}):''};
+const fmtM=s=>{const d=parseD(s);return d?d.toLocaleDateString('es-ES',{month:'long',year:'numeric'}):''};
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const titleCase=s=>String(s||'').toLowerCase().replace(/(^|[\s\-'’(])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase()).replace(/ (De|Del|La|Las|Los|El|Y|E)(?= )/g,w=>w.toLowerCase());
+const safeUrl=u=>/^https?:\/\//i.test(String(u||''))?String(u):'';
+const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})();
+const loadScript=src=>new Promise((res,rej)=>{if(document.querySelector(`script[src="${src}"]`))return res();const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('No se pudo cargar '+src));document.head.appendChild(s)});
+const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+
+const WTYPES=['Tinto','Blanco','Rosado','Espumoso','Dulce','Generoso'];
+const OTYPES=['Virgen extra','Virgen extra ecológico','Virgen','Otro'];
+const COLORS={Tinto:'#5c1626',Blanco:'#d8c46c',Rosado:'#e69aa6',Espumoso:'#cdb46a',Dulce:'#b5752a',Generoso:'#8a5a2b',aceite:'#7d8b2e'};
+const OCC=[{k:'diario',l:'Un día cualquiera'},{k:'carne',l:'Carne o guiso'},{k:'pescado',l:'Pescado o marisco'},{k:'aperitivo',l:'Aperitivo'},{k:'fiesta',l:'Celebración'}];
+const WREG0=['Rioja','Ribera del Duero','Priorat','Rías Baixas','Rueda','Toro','Cava','Jerez','Bierzo','Penedès','Somontano','Jumilla','La Mancha','Valdepeñas','Navarra','Montsant','Valdeorras','Ribeiro','Ribeira Sacra','Getariako Txakolina','Utiel-Requena','Calatayud','Campo de Borja','Cariñena','Méntrida','Yecla','Alicante','Valencia','Empordà','Costers del Segre','Conca de Barberà','Terra Alta','Tierra de León','Arlanza','Cigales','Ribera del Guadiana','Montilla-Moriles','Málaga','Condado de Huelva','Manchuela','Almansa','Uclés','Vinos de Madrid','Rioja Alavesa','Bordeaux','Burdeos','Bourgogne','Borgoña','Champagne','Chianti','Barolo','Toscana','Douro','Porto','Oporto','Mosel','Napa Valley','Mendoza'];
+const OREG0=['Sierra Mágina','Sierra de Segura','Sierra de Cazorla','Priego de Córdoba','Baena','Estepa','Montes de Toledo','Les Garrigues','Siurana','Bajo Aragón','Campiñas de Jaén','Montoro-Adamuz','Antequera','Poniente de Granada','Montes de Granada','Sierra de Cádiz','Gata-Hurdes','Aceite de Mallorca','Aceite de La Rioja','Aceite de Navarra','Lucena','Jaén','Córdoba','Granada','Toledo'];
+const GRAPES0=['Tempranillo','Tinta de Toro','Tinto Fino','Tinta del País','Garnacha','Garnacha Tintorera','Graciano','Mazuelo','Cariñena','Monastrell','Mencía','Bobal','Cabernet Sauvignon','Cabernet Franc','Merlot','Syrah','Pinot Noir','Petit Verdot','Prieto Picudo','Albariño','Verdejo','Godello','Viura','Macabeo','Xarel·lo','Parellada','Chardonnay','Sauvignon Blanc','Palomino','Pedro Ximénez','Moscatel','Treixadura','Hondarrabi Zuri','Malvasía','Garnacha Blanca','Riesling','Airén','Loureiro'];
+const OLIVES0=['Picual','Hojiblanca','Arbequina','Cornicabra','Picudo','Manzanilla','Empeltre','Royal','Arbosana','Koroneiki','Lechín','Verdial','Frantoio','Coupage'];
+const CAT=window.CAT||null;
+const WREG=CAT?CAT.zones.filter(z=>z.kind==='vino').map(z=>z.name):WREG0;
+const OREG=CAT?CAT.zones.filter(z=>z.kind==='aceite').map(z=>z.name):OREG0;
+const GRAPES=CAT?CAT.grapeNames:GRAPES0;
+const OLIVES=CAT?[...CAT.oliveNames,'Coupage']:OLIVES0;
+const zoneOf=(text,kind)=>CAT&&text?(CAT.exactZone(text,kind)||CAT.findZone(text,kind)):null;
+const zoneOfItem=i=>zoneOf(i.region,i.kind);
+const CATS={DOCa:'D.O.Ca',DO:'D.O.',Pago:'Pago',VC:'V.C.',IGP:'V.T.',DOP:'D.O.P.',IGPo:'IGP',W:'',AVA:'AVA',PDO:'D.O.P.',PGI:'I.G.P.',PDOo:'D.O.P.',PGIo:'I.G.P.'};
+/* Datos grandes (se cargan solo cuando hacen falta y quedan guardados para usarlos sin conexión) */
+let MUNDO=null,MARCAS=null,CODES=null,_dataP=null;
+const TYPEL={T:'Tinto',B:'Blanco',R:'Rosado',E:'Espumoso',D:'Dulce',G:'Generoso'};
+const normCode=c=>String(c||'').replace(/\D/g,'').replace(/^0+(?=\d{8,13}$)/,'');
+function loadData(){
+  if(_dataP)return _dataP;
+  _dataP=(async()=>{
+    try{if(!MUNDO){const r=await fetch('datos/mundo.json');if(r.ok){MUNDO=await r.json();if(CAT&&MUNDO.zones)CAT.addZones(MUNDO.zones)}}}catch(e){}
+    try{const r=await fetch('datos/marcas.json');if(r.ok){const d=await r.json();
+      MARCAS=d.items.map((x,i)=>({i,name:x[0],brand:x[1],kind:x[2]==='a'?'aceite':'vino',type:TYPEL[x[3]]||'',country:x[4],region:x[5],codes:x[6]?x[6].split(' '):[],key:norm(x[0]+' '+x[1]+' '+(x[5]||'')+' '+(x[4]||''))}));
+      MARCAS.meta={updated:d.updated,source:d.source,license:d.license};
+      CODES=new Map();MARCAS.forEach(m=>m.codes.forEach(c=>CODES.set(normCode(c),m)))}}catch(e){}
+    /* sin conexión: se vuelve a intentar la próxima vez */
+    if(!MUNDO||!MARCAS){const p=_dataP;setTimeout(()=>{if(_dataP===p)_dataP=null},0)}
+  })();
+  return _dataP;
+}
+function searchMarcas(q,kind,lim=40){
+  if(!MARCAS)return [];const ws=norm(q).split(' ').filter(w=>w.length>1);if(!ws.length)return [];
+  const out=[];for(const m of MARCAS){if(kind&&m.kind!==kind)continue;if(ws.every(w=>m.key.includes(w))){out.push(m);if(out.length>=lim*3)break}}
+  const q0=norm(q);out.sort((a,b)=>(norm(b.name).startsWith(q0)-norm(a.name).startsWith(q0))||(norm(b.brand).startsWith(q0)-norm(a.brand).startsWith(q0))||(!!b.name-!!a.name)||a.name.length-b.name.length);
+  return out.slice(0,lim);
+}
+const sizeLabel=ml=>{if(!ml)return '';const f=CAT&&CAT.formats.find(x=>x[0]==+ml);return f?f[1]:(+ml>=1000?String(+ml/1000).replace('.',',')+' L':ml+' ml')};
+const closureLabel=k=>{const c=CAT&&CAT.closures.find(x=>x[0]===k);return c?c[1]:''};
+const GRP={'La Rioja, País Vasco y Navarra':'La Rioja','Varias comunidades (sobre todo Cataluña)':'Cataluña','Murcia y Castilla-La Mancha':'Región de Murcia','Aragón y Navarra':'Aragón'};
+
+/* Ferias y eventos. Si existe events.json en la web, se usa en su lugar. */
+const EVENTS=[
+ {name:'Madrid Fusión',start:'2027-02-01',end:'2027-02-03',place:'IFEMA, Madrid',desc:'Congreso internacional de gastronomía, con catas y presencia de bodegas.',url:'https://www.madridfusion.net',pub:false},
+ {name:'Barcelona Wine Week',start:'2027-02-08',end:'2027-02-10',place:'Fira de Barcelona, Montjuïc',desc:'La gran feria del vino español, con cientos de bodegas de todas las D.O.',url:'https://www.barcelonawineweek.com',pub:false},
+ {name:'Wine Paris',start:'2027-02-15',end:'2027-02-17',place:'París (Francia)',desc:'Una de las mayores ferias internacionales de vinos y destilados.',url:'https://www.wineparis.com',pub:false},
+ {name:'WINEMAD',start:'2027-03-15',end:'2027-03-17',place:'IFEMA, Madrid',desc:'Feria del vino en Madrid con bodegas, catas y ponencias.',url:'https://winemad.es',pub:false},
+ {name:'Salón Gourmets',start:'2027-04-26',end:'2027-04-29',place:'IFEMA, Madrid',desc:'Feria de alimentación y bebidas de calidad, con mucho vino y aceite de oliva.',url:'https://www.salongourmets.com',pub:false},
+ {name:'FENAVIN',start:'2027-05-11',end:'2027-05-13',place:'Pabellón Ferial, Ciudad Real',desc:'Feria Nacional del Vino, la gran cita profesional del vino español.',url:'https://fenavin.com',pub:false},
+ {name:'Batalla del Vino de Haro',start:'2027-06-29',end:null,place:'Haro, La Rioja',desc:'Fiesta tradicional por San Pedro en los Riscos de Bilibio.',url:'https://www.haro.org',pub:true},
+ {name:'Auténtica Premium Food',start:'2027-09-13',end:'2027-09-14',place:'FIBES, Sevilla',desc:'Feria de alimentación premium y artesana, con aceites y vinos andaluces.',url:'https://autenticapremium.com',pub:false}
+];
+const SOURCES=[['Vinetur','https://www.vinetur.com'],['Decanter','https://www.decanter.com'],['Guía Peñín','https://www.guiapenin.com'],['Tecnovino','https://www.tecnovino.com'],['Mercacei (aceite)','https://www.mercacei.com'],['Olive Oil Times','https://www.oliveoiltimes.com']];
+
+/* ================= almacenamiento ================= */
+const DBN='bodega-papa',KEY='state';
+let db=null;
+function idbOpen(){return new Promise(res=>{try{const q=indexedDB.open(DBN,1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>{db=q.result;res(true)};q.onerror=()=>res(false)}catch(e){res(false)}})}
+function idbGet(){return new Promise(res=>{if(!db)return res(null);try{const r=db.transaction('kv').objectStore('kv').get(KEY);r.onsuccess=()=>res(r.result||null);r.onerror=()=>res(null)}catch(e){res(null)}})}
+let saveT=null,saveWarned=false;
+function saveFail(){if(saveWarned)return;saveWarned=true;toast('No se han podido guardar los cambios. Puede que el móvil esté sin espacio: guarda una copia de seguridad desde Resumen.')}
+function saveNow(){saveT=null;
+  if(db){try{const tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(JSON.parse(JSON.stringify(S)),KEY);tx.onerror=tx.onabort=saveFail;tx.oncomplete=()=>{saveWarned=false}}catch(e){saveFail()}}
+  else{try{localStorage.setItem(DBN,JSON.stringify(S))}catch(e){saveFail()}}
+}
+/* se guarda al instante (los cambios del mismo momento se juntan en una sola escritura) */
+function save(){if(saveT)return;saveT=1;queueMicrotask(()=>{if(saveT)saveNow()})}
+/* por si acaso, también al salir de la app */
+const flushSave=()=>{if(saveT)saveNow()};
+addEventListener('pagehide',flushSave);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushSave()});
+function migrate(d){
+  d={title:'La Bodega de Papá',places:[],items:[],tastings:[],log:[],lastBackup:null,...d};
+  if(!d.places.length&&Array.isArray(d.locs)){d.places=d.locs.map(l=>({id:l.id,name:l.name,where:'',zones:[]}));d.items.forEach(i=>{if(!i.place){i.place=i.loc;i.zone=i.spot||''}})}
+  d.places.forEach(p=>{p.zones=p.zones||[]});
+  d.items.forEach(i=>{const p=d.places.find(x=>x.id===i.place);if(p&&i.zone&&!p.zones.includes(i.zone))p.zones.push(i.zone)});
+  if(!d.since)d.since=dstr(new Date());
+  delete d.locs;d.v=2;return d;
+}
+
+/* ================= datos de ejemplo ================= */
+function seed(){
+  const P=[{id:'p1',name:'Casa',where:'Vivienda principal',zones:['Bodega','Cocina']},{id:'p2',name:'Casa de campo',where:'Segunda residencia',zones:['Armario','Despensa']}];
+  const w=(name,producer,type,vintage,grape,region,qty,place,zone,price,value,from,to)=>({id:uid(),kind:'vino',sample:true,name,producer,type,vintage,grape,region,qty,place,zone,price,value,drinkFrom:from,drinkTo:to,created:today()});
+  const o=(name,producer,type,variety,region,harvest,qty,place,zone,price,opened)=>({id:uid(),kind:'aceite',sample:true,name,producer,type,variety,region,harvest,qty,place,zone,price,openedDate:opened,created:today()});
+  const items=[
+    w('Viña Ardanza Reserva','La Rioja Alta','Tinto',2016,'Tempranillo, Garnacha','Rioja',6,'p1','Bodega',28,34,2022,2032),
+    w('Valbuena 5º','Vega Sicilia','Tinto',2019,'Tinto Fino, Merlot','Ribera del Duero',2,'p1','Bodega',165,190,2026,2040),
+    w('Pago de Carraovejas','Pago de Carraovejas','Tinto',2022,'Tinto Fino','Ribera del Duero',6,'p1','Bodega',40,42,2027,2036),
+    w('Pesquera Crianza','Tinto Pesquera','Tinto',2020,'Tempranillo','Ribera del Duero',4,'p1','Bodega',22,24,null,null),
+    w('Castillo Ygay Gran Reserva Especial','Marqués de Murrieta','Tinto',2012,'Tempranillo, Mazuelo','Rioja',1,'p2','Armario',95,120,2020,2035),
+    w('Clos Mogador','Clos Mogador','Tinto',2018,'Garnacha, Cariñena','Priorat',2,'p2','Armario',60,72,2024,2034),
+    w('Pazo de Señoráns','Pazo de Señoráns','Blanco',2023,'Albariño','Rías Baixas',3,'p1','Cocina',17,18,null,null),
+    w('Reserva de la Familia','Juvé & Camps','Espumoso',2020,'Xarel·lo, Macabeo, Parellada','Cava',3,'p1','Cocina',18,18,2023,2026),
+    o('Reserva Familiar Picual','Castillo de Canena','Virgen extra','Picual','Jaén','2025-10-20',3,'p1','Cocina',18,null),
+    o('Oro Bailén Reserva Familiar','Oro Bailén','Virgen extra','Picual','Jaén','2026-10-15',4,'p1','Cocina',16,'2026-11-22'),
+    o('Melgarejo Premium','Melgarejo','Virgen extra','Hojiblanca','Jaén','2024-11-10',1,'p2','Despensa',12,null)
+  ];
+  const id=n=>items.find(i=>i.name===n).id;
+  const tastings=[
+    {id:uid(),sample:true,itemId:id('Viña Ardanza Reserva'),name:'Viña Ardanza Reserva 2016',date:'2026-11-28',rating:5,with:'Toda la familia',food:'Cordero asado',note:'Fruta madura, cuero y especias. Muy redondo, mejor tras una hora abierto.'},
+    {id:uid(),sample:true,itemId:id('Pazo de Señoráns'),name:'Pazo de Señoráns 2023',date:'2026-12-06',rating:4,with:'Mamá',food:'Pulpo a la gallega',note:'Fresco, cítrico, con un final salino.'}
+  ];
+  const log=[['2026-03-14','Viña Ardanza Reserva'],['2026-05-02','Pesquera Crianza'],['2026-06-21','Pazo de Señoráns'],['2026-08-15','Clos Mogador'],['2026-09-10','Pesquera Crianza'],['2026-10-03','Viña Ardanza Reserva'],['2026-11-28','Viña Ardanza Reserva'],['2026-12-06','Pazo de Señoráns']]
+    .map(([date,n])=>({id:uid(),sample:true,itemId:id(n),name:n,kind:'vino',date}));
+  return {v:2,title:'La Bodega de Papá',places:P,items,tastings,log,lastBackup:null};
+}
+
+/* ================= lógica ================= */
+function wineWindow(it){
+  let f=num(it.drinkFrom),t=num(it.drinkTo),est=false;const v=num(it.vintage);
+  if(f==null&&t==null&&v){const d={Tinto:[3,12],Blanco:[1,4],Rosado:[0,2],Espumoso:[1,6],Dulce:[3,20],Generoso:[0,15]}[it.type]||[2,8];f=v+d[0];t=v+d[1];est=true}
+  return{f,t,est};
+}
+function status(it){
+  if(it.kind==='aceite'){
+    if(it.openedDate){const m=monthsSince(it.openedDate),d=daysSince(it.openedDate);
+      const txt=d<45?`Abierta hace ${d} días`:`Abierta hace ${Math.round(m)} meses`;
+      if(m>4)return{k:'now',l:'Gastar ya',d:txt+'. Lo ideal es gastarla en 3 o 4 meses.'};
+      if(m>2)return{k:'wait',l:'Gastar pronto',d:txt+'. Conviene acabarla en las próximas semanas.'};
+      return{k:'ok',l:'Abierta y fresca',d:txt+'.'};}
+    const m=monthsSince(it.harvest);
+    if(m==null)return{k:'na',l:'Sin fecha',d:'Añade la fecha de cosecha para saber su frescura.'};
+    if(m>18)return{k:'now',l:'Pasada',d:`Cosecha de ${fmtM(it.harvest)}, hace ${Math.round(m)} meses. A partir de unos 18 meses pierde aroma y sabor.`};
+    if(m>12)return{k:'wait',l:'Consumir pronto',d:`Cosecha de ${fmtM(it.harvest)}, hace ${Math.round(m)} meses. Mejor antes de los 18 meses.`};
+    return{k:'ok',l:'Fresca',d:`Cosecha de ${fmtM(it.harvest)}, hace ${Math.max(0,Math.round(m))} meses.`};
+  }
+  const{f,t,est}=wineWindow(it);const y=new Date().getFullYear();const e=est?' (estimado por tipo y añada)':'';
+  if(f==null&&t==null)return{k:'na',l:'Sin ventana',d:'Añade la añada o la ventana de consumo para ver su momento.'};
+  if(f!=null&&y<f)return{k:'wait',l:'Guardar',d:`Mejor a partir de ${f}${t?`, hasta ${t}`:''}${e}.`};
+  if(t!=null&&y>=t)return{k:'now',l:'Bébetela ya',d:(y>t?`Su ventana acabó en ${t}`:`Está en el último año de su ventana (${t})`)+e+'.'};
+  return{k:'ok',l:'En su punto',d:`Buen momento para beberla${t?`, hasta ${t}`:''}${e}.`};
+}
+const placeOf=id=>S.places.find(p=>p.id===id);
+const placeName=id=>placeOf(id)?.name||'Sin bodega';
+const where=it=>placeName(it.place)+(it.zone?' · '+it.zone:'');
+const unitVal=it=>num(it.value)??num(it.price);
+const fullName=it=>it.name+(it.kind==='vino'&&it.vintage?' '+it.vintage:'');
+const getItem=id=>S.items.find(i=>i.id===id);
+const activeOil=i=>i.qty>0||!!i.openedDate;
+const hasSample=()=>S.items.some(i=>i.sample)||S.tastings.some(t=>t.sample);
+
+/* ================= dibujo ================= */
+const ICON={
+ bodega:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M10 2h4v4.5c0 1 2.5 2.3 2.5 5.5v9a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-9c0-3.2 2.5-4.5 2.5-5.5z"/><path d="M7.5 13h9"/></svg>',
+ aceites:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3c3.5 4.6 6 8 6 11a6 6 0 0 1-12 0c0-3 2.5-6.4 6-11z"/><path d="M9.5 15a2.5 2.5 0 0 0 2.5 2.5"/></svg>',
+ catas:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10l-.6 5.5A4.4 4.4 0 0 1 12 12.5a4.4 4.4 0 0 1-4.4-4L7 3z"/><path d="M12 12.5V20M8.5 21h7M7.4 7h9.2"/></svg>',
+ noticias:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h13v14a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v10a2 2 0 0 1-2 2M7.5 9h6M7.5 13h6M7.5 17h4"/></svg>',
+ guia:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H11v17H5.5A1.5 1.5 0 0 1 4 18.5z"/><path d="M20 4.5A1.5 1.5 0 0 0 18.5 3H13v17h5.5a1.5 1.5 0 0 0 1.5-1.5z"/><path d="M6.5 7.5h2M6.5 11h2M15.5 7.5h2M15.5 11h2"/></svg>',
+ stats:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 20V11M10 20V5M15 20v-7M20 20V8M3 20h18"/></svg>',
+ pin:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-6.3 7-12a7 7 0 0 0-14 0c0 5.7 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>',
+ barcode:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 9v6M11 9v6M14 9v6M17 9v6"/></svg>',
+ label:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.5"/></svg>',
+ pen:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>'
+};
+const TABS=[['bodega','Bodega'],['aceites','Aceites'],['catas','Catas'],['guia','Guía'],['noticias','Noticias'],['stats','Resumen']];
+function bottle(it){
+  const c=it.kind==='aceite'?COLORS.aceite:(COLORS[it.type]||COLORS.Tinto);
+  if(it.kind==='aceite')return `<svg viewBox="0 0 40 90" aria-hidden="true"><rect x="16" y="2" width="8" height="8" rx="1.5" fill="#2b2b22"/><path d="M15 10h10v8c0 3 7 6 7 13v53a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4V31c0-7 7-10 7-13z" fill="${c}"/><path d="M12 30c0-4 3-7 4-9" stroke="#fff" stroke-opacity=".35" stroke-width="2" fill="none" stroke-linecap="round"/><rect x="10" y="46" width="20" height="22" rx="2" fill="#f4ecd9"/><path d="M20 51c2.6 3.4 4 5.6 4 7.6a4 4 0 0 1-8 0c0-2 1.4-4.2 4-7.6z" fill="${c}"/></svg>`;
+  const foil=it.type==='Espumoso'?'#c9a54a':'#3a1018';
+  return `<svg viewBox="0 0 40 100" aria-hidden="true"><rect x="16" y="2" width="8" height="20" rx="2" fill="${foil}"/><path d="M16 20h8v10c0 4 8 7 8 17v47a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4V47c0-10 8-13 8-17z" fill="${c}"/><path d="M12 46c0-5 3-9 5-11" stroke="#fff" stroke-opacity=".3" stroke-width="2" fill="none" stroke-linecap="round"/><rect x="10" y="58" width="20" height="24" rx="2" fill="#f4ecd9"/><rect x="13" y="63" width="14" height="2" fill="${c}"/><rect x="14" y="68" width="12" height="1.5" fill="#999"/></svg>`;
+}
+const imgOf=it=>it.photo||safeUrl(it.photoUrl);
+const thumb=it=>`<div class="thumb">${imgOf(it)?`<img src="${esc(imgOf(it))}" alt="" loading="lazy">`:bottle(it)}</div>`;
+function drawRack(oil){
+  let s='';
+  for(let r=0;r<4;r++)for(let c=0;c<6;c++){
+    const x=40+c*48+(r%2?24:0),y=30+r*44,k=(r*7+c*3)%5;
+    if(oil){s+=`<circle cx="${x}" cy="${y}" r="19" fill="#39410f"/>`+(k?`<circle cx="${x}" cy="${y}" r="13" fill="#8a9a35" opacity=".85"/><circle cx="${x-4}" cy="${y-5}" r="3" fill="#e6efb0" opacity=".7"/>`:'');continue}
+    s+=`<circle cx="${x}" cy="${y}" r="20" fill="#3e0c17"/>`;
+    if(k)s+=`<circle cx="${x}" cy="${y}" r="15" fill="${k===3?'#c9a54a':'#2a060e'}"/><circle cx="${x}" cy="${y}" r="9" fill="${k===3?'#e5c977':'#4d1220'}"/><path d="M${x-9} ${y-7}a12 12 0 0 1 9-5" stroke="#f2c8c8" stroke-opacity=".45" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+  }
+  $('#rack').innerHTML=s;
+}
+
+/* ================= interfaz ================= */
+let S=null;
+const UI={tab:'bodega',place:'all',q:'',st:'all',type:'all',sort:'estado',oq:'',ost:'all',ntopic:'todo',gseg:'do',gq:''};
+
+function setTab(t){UI.tab=TABS.some(x=>x[0]===t)?t:'bodega';if(location.hash.slice(1)!==UI.tab){try{history.replaceState(null,'','#'+UI.tab)}catch(e){}}render();window.scrollTo(0,0)}
+function countIn(pid){const k=UI.tab==='bodega'?'vino':UI.tab==='aceites'?'aceite':null;return S.items.filter(i=>(pid==='all'||i.place===pid)&&(!k||i.kind===k)&&(i.kind==='vino'?i.qty>0:activeOil(i))).reduce((a,i)=>a+(+i.qty||0),0)}
+function render(){
+  const nav=TABS.map(([k,l])=>`<button data-tab="${k}"${UI.tab===k?' aria-current="page"':''}>${ICON[k]}${l}</button>`).join('');
+  $('#tabNav').innerHTML=nav;$('#sideNav').innerHTML=nav;
+  $('#brand').textContent=S.title;
+  $('#sidePlaces').innerHTML=[`<button class="pl" data-place="all" aria-current="${UI.place==='all'}"><span>Todas</span><em>${countIn('all')}</em></button>`,...S.places.map(p=>`<button class="pl" data-place="${esc(p.id)}" aria-current="${UI.place===p.id}"><span>${esc(p.name)}</span><em>${countIn(p.id)}</em></button>`),`<button class="pl" data-act="newPlace" style="color:var(--wine)">+ Nueva bodega</button>`].join('');
+  const oil=UI.tab==='aceites';
+  $('#hero').classList.toggle('oil',oil);$('#fab').classList.toggle('oil',oil);
+  $('#fab').setAttribute('aria-label',UI.tab==='catas'?'Añadir cata':oil?'Añadir aceite':'Añadir botella');
+  $('#fab').style.display=['noticias','stats','guia'].includes(UI.tab)?'none':'';
+  drawRack(oil);
+  ({bodega:vWines,aceites:vOils,catas:vTastings,guia:vGuide,noticias:vNews,stats:vStats})[UI.tab]();
+}
+const sampleNote=()=>hasSample()?`<div class="sample">Estos son ejemplos para que veas cómo funciona. <button class="link" data-act="clearSample">Borrar ejemplos</button></div>`:'';
+/* aviso de copia de seguridad: a los 14 días si nunca se ha hecho, y cada 30 días */
+function backupNote(){
+  if(hasSample()||S.items.length<3)return '';
+  const ref=parseD(S.lastBackup||S.since);if(!ref)return '';
+  const days=Math.floor((Date.now()-ref)/864e5);
+  if(S.lastBackup?days<30:days<14)return '';
+  return `<div class="found warn bnote">${S.lastBackup?`Hace ${days} días de la última copia de seguridad.`:'Aún no has guardado ninguna copia de seguridad.'} Si el móvil se pierde o se rompe, la copia es lo que salva tu bodega. <button class="link" data-act="backup">Guardar copia ahora</button></div>`;
+}
+const emptyMsg=(h,p,extra='')=>`<div class="empty"><h3>${h}</h3><p>${p}</p>${extra}</div>`;
+
+function placeChips(kind){
+  const n=pid=>S.items.filter(i=>i.kind===kind&&(pid==='all'||i.place===pid)&&(kind==='vino'?i.qty>0:activeOil(i))).reduce((a,i)=>a+(+i.qty||0),0);
+  return `<div class="places" role="group" aria-label="Bodega">${[['all','Todas las bodegas'],...S.places.map(p=>[p.id,p.name])].map(([id,l])=>`<button class="chip" data-place="${esc(id)}" aria-pressed="${UI.place===id}">${esc(l)} <span class="n">${n(id)}</span></button>`).join('')}<button class="chip add" data-act="newPlace">+ Nueva bodega</button></div>`;
+}
+function placeHead(){
+  if(UI.place==='all')return '';const p=placeOf(UI.place);if(!p)return '';
+  return `<div class="placehead"><div><h2>${esc(p.name)}</h2>${p.where?`<div class="meta">${esc(p.where)}</div>`:''}</div><button class="mini" data-act="editPlace" data-id="${esc(p.id)}">Editar</button>${p.zones.length?`<div class="zones">${p.zones.map(z=>`<span>${esc(z)}</span>`).join('')}</div>`:''}</div>`;
+}
+function groupedCards(list){
+  if(UI.place==='all'||UI.sort!=='estado')return list.map(card).join('');
+  const p=placeOf(UI.place);const order=[...(p?.zones||[])];
+  const groups={};list.forEach(i=>{const z=i.zone||'';(groups[z]=groups[z]||[]).push(i)});
+  Object.keys(groups).forEach(z=>{if(!order.includes(z))order.push(z)});
+  return order.filter(z=>groups[z]).map(z=>`<div class="zh">${esc(z||'Sin zona')}<small>${groups[z].reduce((a,i)=>a+(+i.qty||0),0)} botellas</small></div>${groups[z].map(card).join('')}`).join('');
+}
+const heroScanBtn=()=>`<button class="hbtn" data-act="scan">${ICON.barcode}Escanear botella</button>`;
+function welcome(){
+  return `<div class="empty"><h3>Bienvenido a tu bodega</h3><p>Primero, crea los sitios donde guardas las botellas.</p>
+    <div class="chips" style="justify-content:center;flex-wrap:wrap">${['Casa','Casa de campo','Vinoteca','Despensa'].map(n=>`<button class="chip add" data-quickplace="${n}">+ ${n}</button>`).join('')}</div>
+    <button class="link" data-act="newPlace">Otro nombre…</button></div>`;
+}
+
+function vWines(){
+  const ws=S.items.filter(i=>i.kind==='vino'&&i.qty>0&&(UI.place==='all'||i.place===UI.place));
+  const bottles=ws.reduce((a,i)=>a+ +i.qty,0);
+  const cnt=k=>ws.filter(i=>status(i).k===k).reduce((a,i)=>a+ +i.qty,0);
+  $('#heroIn').innerHTML=`<div class="sub">${esc(new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'}))}${UI.place!=='all'?' · '+esc(placeName(UI.place)):''}</div>
+    <h1>${esc(S.title)}</h1>
+    <div class="big"><div><b>${bottles}</b><span>botellas de vino</span></div><div><b>${cnt('ok')+cnt('now')}</b><span>listas para beber</span></div>${cnt('now')?`<div><b>${cnt('now')}</b><span>bébetelas ya</span></div>`:''}</div>
+    <div class="hero-actions">${heroScanBtn()}<button class="hbtn ghost" data-act="pick">¿Qué abro hoy?</button></div>`;
+  const all=S.items.filter(i=>i.kind==='vino'&&(UI.place==='all'||i.place===UI.place));
+  const c=k=>all.filter(i=>k==='out'?i.qty<=0:i.qty>0&&(k==='all'||status(i).k===k)).length;
+  const chips=[['all','Todas'],['ok','En su punto'],['wait','Guardar'],['now','Bébetela ya'],['out','Agotadas']];
+  let list=all.filter(i=>UI.st==='out'?i.qty<=0:i.qty>0&&(UI.st==='all'||status(i).k===UI.st));
+  if(UI.type!=='all')list=list.filter(i=>i.type===UI.type);
+  if(UI.q){const q=norm(UI.q);list=list.filter(i=>norm([i.name,i.producer,i.region,i.grape,i.vintage,i.type,where(i)].join(' ')).includes(q))}
+  const ord={now:0,ok:1,wait:2,na:3};
+  const sorts={estado:(a,b)=>ord[status(a).k]-ord[status(b).k]||a.name.localeCompare(b.name),nombre:(a,b)=>a.name.localeCompare(b.name),anada:(a,b)=>(num(a.vintage)||9999)-(num(b.vintage)||9999),reciente:(a,b)=>String(b.created).localeCompare(String(a.created))};
+  list.sort(sorts[UI.sort]||sorts.estado);
+  const usedTypes=WTYPES.filter(t=>all.some(i=>i.type===t));
+  $('#view').innerHTML=`${placeChips('vino')}${placeHead()}
+    <div class="tools"><input class="search" id="q" type="search" placeholder="Buscar vino, bodega, región…" value="${esc(UI.q)}" aria-label="Buscar">
+      <select id="sort" aria-label="Ordenar">${[['estado','Por estado'],['nombre','Por nombre'],['anada','Por añada'],['reciente','Recientes']].map(([k,l])=>`<option value="${k}"${UI.sort===k?' selected':''}>${l}</option>`).join('')}</select></div>
+    <div class="chips" role="group" aria-label="Filtrar por estado">${chips.map(([k,l])=>`<button class="chip" data-st="${k}" aria-pressed="${UI.st===k}">${k!=='all'&&k!=='out'?`<span class="dot s-${k}"></span>`:''}${l} <span class="n">${c(k)}</span></button>`).join('')}</div>
+    ${usedTypes.length>1?`<div class="row2"><select id="ftype" aria-label="Tipo"><option value="all">Todos los tipos</option>${usedTypes.map(t=>`<option${UI.type===t?' selected':''}>${esc(t)}</option>`).join('')}</select></div>`:''}
+    ${sampleNote()}${backupNote()}
+    <div class="list" id="list">${list.length?groupedCards(list):S.places.length?emptyMsg(all.length?'No hay vinos con estos filtros':'Aquí aún no hay vinos','Escanea una botella o pulsa + para añadirla a mano.'):welcome()}</div>`;
+}
+function vOils(){
+  const os=S.items.filter(i=>i.kind==='aceite'&&(UI.place==='all'||i.place===UI.place));
+  const closed=os.reduce((a,i)=>a+(+i.qty||0),0),opened=os.filter(i=>i.openedDate).length;
+  const alert=os.filter(i=>activeOil(i)&&['now','wait'].includes(status(i).k)).length;
+  $('#heroIn').innerHTML=`<div class="sub">La despensa${UI.place!=='all'?' · '+esc(placeName(UI.place)):''}</div><h1>Aceites</h1>
+    <div class="big"><div><b>${closed}</b><span>botellas cerradas</span></div><div><b>${opened}</b><span>abiertas</span></div></div>
+    <span class="gain">${alert?`${alert} ${alert===1?'aceite necesita':'aceites necesitan'} gastarse pronto`:'Todo fresco'}</span>
+    <div class="hero-actions">${heroScanBtn()}</div>`;
+  const chips=[['all','Todos'],['ok','Frescos'],['wait','Consumir pronto'],['now','Pasados o gastar ya'],['out','Terminados']];
+  const cnt=k=>os.filter(i=>k==='out'?!activeOil(i):activeOil(i)&&(k==='all'||status(i).k===k)).length;
+  let list=os.filter(i=>UI.ost==='out'?!activeOil(i):activeOil(i)&&(UI.ost==='all'||status(i).k===UI.ost));
+  if(UI.oq){const q=norm(UI.oq);list=list.filter(i=>norm([i.name,i.producer,i.variety,i.region,where(i)].join(' ')).includes(q))}
+  const ord={now:0,wait:1,ok:2,na:3};list.sort((a,b)=>ord[status(a).k]-ord[status(b).k]||a.name.localeCompare(b.name));
+  $('#view').innerHTML=`${placeChips('aceite')}${placeHead()}
+    <div class="tools" style="grid-template-columns:1fr"><input class="search" id="oq" type="search" placeholder="Buscar aceite, almazara, variedad…" value="${esc(UI.oq)}" aria-label="Buscar aceite"></div>
+    <div class="chips" role="group" aria-label="Filtrar aceites">${chips.map(([k,l])=>`<button class="chip" data-ost="${k}" aria-pressed="${UI.ost===k}">${l} <span class="n">${cnt(k)}</span></button>`).join('')}</div>
+    ${sampleNote()}${backupNote()}
+    <div class="list" id="list">${list.length?groupedCards(list):S.places.length?emptyMsg(os.length?'No hay aceites con este filtro':'Aún no hay aceites aquí','Escanea una botella o pulsa + para añadirla a mano.'):welcome()}</div>`;
+}
+function card(it){
+  const s=status(it);
+  const meta=it.kind==='vino'?[it.producer,it.vintage,it.region].filter(Boolean):[it.producer,it.variety,it.harvest?'Cosecha '+fmtM(it.harvest):''].filter(Boolean);
+  const q=it.kind==='aceite'?`${it.qty}<small>${it.openedDate?'+1 abierta':(it.qty==1?'cerrada':'cerradas')}</small>`:`${it.qty}<small>${it.qty==1?'botella':'botellas'}</small>`;
+  const loc=UI.place==='all'?where(it):(UI.sort!=='estado'?it.zone:'');
+  return `<button class="card" data-id="${esc(it.id)}">${thumb(it)}<div><h3>${esc(it.name)}</h3><div class="meta">${meta.map(esc).join(' · ')}</div>
+    ${loc?`<div class="loc">${ICON.pin}${esc(loc)}</div>`:''}
+    <span class="pill s-${s.k}">${s.l}</span></div><div class="qty">${q}</div></button>`;
+}
+function rerenderKeepFocus(){
+  const id=document.activeElement?.id,pos=document.activeElement?.selectionStart;
+  render();
+  if(id){const e=document.getElementById(id);if(e){e.focus();try{e.setSelectionRange(pos,pos)}catch(x){}}}
+}
+
+/* ================= catas ================= */
+function vTastings(){
+  const ts=[...S.tastings].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  const avg=ts.length?ts.reduce((a,t)=>a+(+t.rating||0),0)/ts.length:0;
+  $('#heroIn').innerHTML=`<div class="sub">Lo que se ha bebido</div><h1>Diario de catas</h1>
+    <div class="big"><div><b>${ts.length}</b><span>catas</span></div>${ts.length?`<div><b>${avg.toLocaleString('es-ES',{maximumFractionDigits:1})}</b><span>nota media</span></div><div><b>${ts.filter(t=>t.rating==5).length}</b><span>de 5 estrellas</span></div>`:''}</div>
+    <div class="hero-actions"><button class="hbtn" data-act="newTasting">Apuntar una cata</button></div>`;
+  $('#view').innerHTML=`<div style="height:18px"></div>${sampleNote()}<div class="tl two">${ts.length?ts.map(t=>`<div class="t"><div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap"><h3>${esc(t.name)}</h3><span class="r" aria-label="${+t.rating||0} de 5">${'★'.repeat(+t.rating||0)}<span style="color:var(--line)">${'★'.repeat(5-(+t.rating||0))}</span></span></div>
+    <div class="meta">${esc(fmtD(t.date))}${t.with?' · con '+esc(t.with):''}${t.food?' · '+esc(t.food):''}</div>${t.note?`<p>${esc(t.note)}</p>`:''}
+    <div style="display:flex;gap:14px"><button class="link" data-edit-t="${esc(t.id)}">Editar</button><button class="link" data-del-t="${esc(t.id)}" style="color:var(--now)">Borrar</button></div></div>`).join(''):emptyMsg('Aún no hay catas','Cuando abras una botella, la app te ofrecerá apuntar tus impresiones.')}</div>`;
+}
+
+/* ================= noticias ================= */
+let NEWS=null,NEWSERR=false,EVJSON=null;
+async function loadNews(){
+  if(!/^https?:$/.test(location.protocol)){NEWSERR=true;return}
+  try{const r=await fetch('news.json',{cache:'no-cache'});if(!r.ok)throw 0;const d=await r.json();NEWS=d&&Array.isArray(d.items)?d:null;NEWSERR=!NEWS}catch(e){NEWSERR=true}
+  try{const r=await fetch('events.json',{cache:'no-cache'});if(r.ok){const d=await r.json();if(Array.isArray(d)&&d.length)EVJSON=d}}catch(e){}
+  if(UI.tab==='noticias')render();
+}
+function vNews(){
+  const items=(NEWS?.items||[]).filter(n=>UI.ntopic==='todo'||n.topic===UI.ntopic).slice(0,30);
+  const t=today();const evs=(EVJSON||EVENTS).filter(e=>e&&e.start&&(e.end||e.start)>=t).sort((a,b)=>String(a.start).localeCompare(String(b.start)));
+  $('#heroIn').innerHTML=`<div class="sub">${NEWS?.updated?'Actualizado el '+esc(fmtD(String(NEWS.updated).slice(0,10))):'Del mundo del vino y del aceite'}</div><h1>Noticias y eventos</h1>
+    <div class="big"><div><b>${(NEWS?.items||[]).length}</b><span>noticias recientes</span></div><div><b>${evs.length}</b><span>próximos eventos</span></div></div>`;
+  const day=e=>{const d=parseD(e.start);return `<div class="day"><b>${e.approx?'·':d.getDate()}</b><span>${esc(d.toLocaleDateString('es-ES',{month:'short'}))} ${String(d.getFullYear()).slice(2)}</span></div>`};
+  const range=e=>e.approx?fmtM(e.start):e.end&&e.end!==e.start?`Del ${parseD(e.start).getDate()} al ${fmtD(e.end)}`:fmtD(e.start);
+  $('#view').innerHTML=`<div class="two">
+    <div class="sec"><h2>Noticias</h2>
+      <div class="chips" role="group" aria-label="Tema">${[['todo','Todo'],['vino','Vino'],['aceite','Aceite de oliva']].map(([k,l])=>`<button class="chip" data-ntopic="${k}" aria-pressed="${UI.ntopic===k}">${l}</button>`).join('')}</div>
+      <div class="newsgrid">${items.length?items.map(n=>{const u=safeUrl(n.link);return `<a class="news" ${u?`href="${esc(u)}" target="_blank" rel="noopener"`:''}><span class="tag">${n.topic==='aceite'?'Aceite de oliva':'Vino'}</span><h3>${esc(n.title)}</h3><span class="src">${esc([n.source,n.date?fmtD(String(n.date).slice(0,10)):''].filter(Boolean).join(' · '))}</span></a>`}).join('')
+        :NEWS?emptyMsg('Sin noticias de este tema','Prueba con otro filtro.'):`<div class="panel"><p>${NEWSERR?'Las noticias se cargan cuando la app está en su web. Mientras, aquí tienes buenas fuentes:':'Cargando noticias…'}</p><div class="ext">${SOURCES.map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join('')}</div></div>`}</div>
+    </div>
+    <div class="sec"><h2>Ferias y eventos</h2><div class="newsgrid">${evs.length?evs.map(e=>{const u=safeUrl(e.url);return `<div class="ev">${day(e)}<div><span class="${e.pub?'pub':'pro'}">${e.pub?'Abierto al público':'Para profesionales'}</span><h3>${u?`<a href="${esc(u)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">${esc(e.name)}</a>`:esc(e.name)}</h3><div class="meta">${esc(range(e))} · ${esc(e.place)}</div>${e.desc?`<div style="font-size:15px;margin-top:4px">${esc(e.desc)}</div>`:''}</div></div>`}).join(''):emptyMsg('No hay eventos próximos','')}</div>
+    <p class="meta" style="padding-bottom:130px">Fechas comprobadas en diciembre de 2026. Confírmalas en la web de cada evento antes de ir.</p></div>
+  </div>`;
+}
+
+/* ================= guía ================= */
+function zoneBox(z){
+  const oil=z.kind==='aceite';
+  return `<button class="dobox ${oil?'o':''}" data-zone="${esc(z.id)}"><small>${esc(CAT.CATL[z.cat])}${z.ccaa?' · '+esc(z.ccaa):''}${z.area?' · '+esc(z.area):''}</small><b>${esc(z.name)}</b>${z.note?`<span>${esc(z.note)}</span>`:''}${z.grapes?`<span class="meta">${oil?'Variedades':'Uvas principales'}: ${esc(z.grapes)}</span>`:''}<span class="go">Ver en la guía ›</span></button>`;
+}
+function ownByZone(){
+  const m={};S.items.forEach(i=>{if(!(i.kind==='vino'?i.qty>0:activeOil(i)))return;const z=zoneOfItem(i);if(z)m[z.id]=(m[z.id]||0)+(+i.qty||0)});return m;
+}
+const gRow=(z,own)=>`<button class="gi ${z.kind==='aceite'?'o':''}" data-zone="${esc(z.id)}"><span><b>${esc(z.name)}</b>${CATS[z.cat]&&!['DO','IGP','DOP'].includes(z.cat)?`<span class="cat">${CATS[z.cat]}</span>`:''}${z.grapes||z.note||z.area?`<span class="meta">${esc(z.grapes||(z.cat==='AVA'?[z.area,z.note].filter(Boolean).join(' · '):z.note)||z.area)}</span>`:''}</span>${own[z.id]?`<em>Tienes ${own[z.id]}</em>`:''}</button>`;
+function groupBy(list,keyFn,order){
+  const g={};list.forEach(x=>{const k=keyFn(x);(g[k]=g[k]||[]).push(x)});
+  return Object.keys(g).sort((a,b)=>order?order(a,b):a.localeCompare(b,'es')).map(k=>[k,g[k]]);
+}
+function vGuide(){
+  if(!CAT){$('#heroIn').innerHTML='<h1>Guía</h1>';$('#view').innerHTML=emptyMsg('No se pudo cargar la guía','Vuelve a abrir la app con conexión.');return}
+  if(!_dataP&&!(MUNDO&&MARCAS)){loadData().then(()=>{if(UI.tab==='guia'&&(MUNDO||MARCAS))vGuide()})}
+  const own=ownByZone();
+  const nW=CAT.wineDO.length,nT=CAT.wineIGP.length,nO=CAT.oilDO.length;
+  const nM=CAT.zones.filter(z=>!z.hidden&&!['DOCa','DO','Pago','VC','IGP','DOP','IGPo'].includes(z.cat)).length;
+  $('#heroIn').innerHTML=`<div class="sub">Fuentes oficiales y bases de datos abiertas · ${esc(CAT.updated)}</div><h1>Guía de vinos y aceites</h1>
+    <div class="big"><div><b>${nW+nT}</b><span>zonas de vino en España</span></div><div><b>${nO}</b><span>de aceite</span></div><div><b>${nM.toLocaleString('es-ES')}</b><span>del resto del mundo</span></div>${MARCAS?`<div><b>${MARCAS.length.toLocaleString('es-ES')}</b><span>marcas y productos</span></div>`:''}</div>`;
+  const segs=[['do','España'],['vt','Vinos de la tierra'],['aceite','Aceite'],['mundo','Resto del mundo'],['marcas','Marcas'],['uvas','Uvas'],['botellas','Botellas y tapones'],['fuentes','Fuentes']];
+  let body='';
+  const q=norm(UI.gq).trim();
+  if(q.length>=2){
+    const zs=CAT.zones.filter(z=>!z.hidden&&norm([z.name,...z.alias,z.ccaa,z.area,z.grapes].join(' ')).includes(q));
+    const ks=CAT.known.map((k,i)=>[k,i]).filter(([k])=>norm([k.name,k.producer,k.region,k.grape,k.variety].join(' ')).includes(q));
+    const gs=CAT.grapes.filter(([n,,a])=>norm(n+' '+a).includes(q));
+    const ms=searchMarcas(q,null,40);
+    body=(zs.length?`<div class="gh">Zonas <small>${zs.length}</small></div><div class="glist">${zs.slice(0,60).map(z=>gRow(z,own)).join('')}</div>`:'')
+      +(ks.length?`<div class="gh">Vinos y aceites de la guía <small>${ks.length}</small></div><div class="glist">${ks.slice(0,40).map(([k,i])=>kRow(k,i)).join('')}</div>`:'')
+      +(ms.length?`<div class="gh">Marcas y productos <small>${ms.length>=40?'40+':ms.length}</small></div><div class="glist">${ms.map(mRow).join('')}</div>`:'')
+      +(gs.length?`<div class="gh">Uvas <small>${gs.length}</small></div><div class="glist">${gs.map(g=>grapeRow(g)).join('')}</div>`:'')
+      ||emptyMsg('Nada encontrado','Prueba con otra palabra: una D.O., una uva, una bodega, una marca…');
+    if(!MARCAS)body+=`<p class="src">Cargando la base de datos de marcas…</p>`;
+  }else if(UI.gseg==='do'){
+    const zs=CAT.zones.filter(z=>z.kind==='vino'&&['DOCa','DO','Pago','VC'].includes(z.cat));
+    const pri={DOCa:0,DO:1,Pago:2,VC:3};
+    body=`<p class="meta" style="margin:4px 2px 0">D.O.Ca: denominación calificada, el máximo nivel. Pago: vino de una sola finca. V.C.: vino de calidad con indicación geográfica.</p>`+groupBy(zs,z=>GRP[z.ccaa]||z.ccaa).map(([g,l])=>`<div class="gh">${esc(g)} <small>${l.length}</small></div><div class="glist">${l.sort((a,b)=>pri[a.cat]-pri[b.cat]||a.name.localeCompare(b.name,'es')).map(z=>gRow(z,own)).join('')}</div>`).join('')
+      +`<p class="src">Fuente: Ministerio de Agricultura, Pesca y Alimentación (listado actualizado a julio de 2026).</p>`;
+  }else if(UI.gseg==='vt'){
+    const zs=CAT.zones.filter(z=>z.kind==='vino'&&z.cat==='IGP');
+    body=`<p class="meta" style="margin:4px 2px 0">Vinos de la Tierra (Indicación Geográfica Protegida): zonas más amplias y con normas más flexibles que una D.O.</p>`+groupBy(zs,z=>GRP[z.ccaa]||z.ccaa).map(([g,l])=>`<div class="gh">${esc(g)} <small>${l.length}</small></div><div class="glist">${l.map(z=>gRow(z,own)).join('')}</div>`).join('')
+      +`<p class="src">Fuente: Ministerio de Agricultura, Pesca y Alimentación.</p>`;
+  }else if(UI.gseg==='aceite'){
+    const zs=CAT.zones.filter(z=>z.kind==='aceite'&&['DOP','IGPo'].includes(z.cat));
+    const ext=CAT.zones.filter(z=>z.kind==='aceite'&&!z.hidden&&!['DOP','IGPo'].includes(z.cat));
+    body=groupBy(zs,z=>z.ccaa).map(([g,l])=>`<div class="gh">${esc(g)} <small>${l.length}</small></div><div class="glist">${l.sort((a,b)=>a.name.localeCompare(b.name,'es')).map(z=>gRow(z,own)).join('')}</div>`).join('')
+      +(ext.length?`<div class="gh">Otros países <small>${ext.length}</small></div><div class="glist">${groupBy(ext,z=>z.ccaa).map(([c,l])=>`<button class="gi o" data-country="${esc('aceite|'+c)}"><span><b>${esc(c)}</b><span class="meta">${l.length} denominaciones</span></span></button>`).join('')}</div>`:'')
+      +`<div class="gh">Variedades de aceituna <small>${CAT.olives.length}</small></div><div class="glist">${CAT.olives.map(([n,no])=>{const c=S.items.filter(i=>i.kind==='aceite'&&activeOil(i)&&norm(i.variety).includes(norm(n))).reduce((a,i)=>a+(+i.qty||0),0);return `<button class="gi o" ${c?`data-gq="${esc(n)}" data-gk="aceite"`:''}><span><b>${esc(n)}</b><span class="meta">${esc(no)}</span></span>${c?`<em>Tienes ${c}</em>`:''}</button>`}).join('')}</div>
+      <p class="src">Fuente de las D.O.P. e IGP: Ministerio de Agricultura, Pesca y Alimentación.</p>`;
+  }else if(UI.gseg==='uvas'){
+    body=[['T','Uvas tintas'],['B','Uvas blancas']].map(([c,l])=>{const gs=CAT.grapes.filter(g=>g[1]===c);return `<div class="gh">${l} <small>${gs.length}</small></div><div class="glist">${gs.map(g=>grapeRow(g)).join('')}</div>`}).join('');
+  }else if(UI.gseg==='mundo'){
+    const zs=CAT.zones.filter(z=>!z.hidden&&z.kind==='vino'&&!['DOCa','DO','Pago','VC','IGP'].includes(z.cat));
+    const cs=groupBy(zs,z=>z.ccaa,(a,b)=>zs.filter(z=>z.ccaa===b).length-zs.filter(z=>z.ccaa===a).length||a.localeCompare(b,'es'));
+    body=`<p class="meta" style="margin:4px 2px 0">Toca un país para ver sus zonas. Cuando una zona tiene registro oficial, se indica la fuente.</p><div class="glist" style="margin-top:12px">${cs.map(([c,l])=>{const off=l.filter(z=>z.cat!=='W').length;const n=l.reduce((a,z)=>a+(own[z.id]||0),0);return `<button class="gi" data-country="${esc('vino|'+c)}"><span><b>${esc(c)}</b><span class="meta">${l.length} ${l.length===1?'zona':'zonas'}${off?` · ${off} oficiales`:''}</span></span>${n?`<em>Tienes ${n}</em>`:''}</button>`}).join('')}</div>`
+      +(MUNDO?`<p class="src">${Object.values(MUNDO.sources||{}).map(esc).join(' · ')}</p>`:'<p class="src">Cargando las zonas oficiales…</p>');
+  }else if(UI.gseg==='marcas'){
+    body=`<p class="meta" style="margin:4px 2px 0">${MARCAS?`${MARCAS.length.toLocaleString('es-ES')} vinos y aceites con su código de barras, de la base de datos abierta Open Food Facts. Escribe arriba una marca o un vino para buscar. Al escanear, la app los reconoce aunque no haya internet.`:'Cargando la base de datos de marcas…'}</p>`;
+    if(MARCAS){const cnt=k=>{const m=new Map();for(const x of MARCAS)if(x.kind===k&&x.country)m.set(x.country,(m.get(x.country)||0)+1);return [...m].sort((a,b)=>b[1]-a[1])};
+      const row=k=>([c,n])=>`<button class="gi${k==='aceite'?' o':''}" data-gmq="${esc(k+'|'+c)}"><span><b>${esc(c)}</b><span class="meta">${n.toLocaleString('es-ES')} productos</span></span></button>`;
+      body+=`<div class="gh">Vinos por país</div><div class="glist">${cnt('vino').slice(0,16).map(row('vino')).join('')}</div><div class="gh">Aceites por país</div><div class="glist">${cnt('aceite').slice(0,8).map(row('aceite')).join('')}</div>`}
+    const ks=CAT.known.map((k,i)=>[k,i]).filter(([k])=>k.kind==='vino');
+    body+=`<div class="gh">Selección de vinos conocidos <small>${ks.length}</small></div><p class="meta" style="margin:-4px 2px 8px">Al escribir uno de estos nombres en una ficha nueva, la app rellena la bodega, la D.O. y la uva.</p>`+groupBy(ks,([k])=>k.region).map(([g,l])=>`<div class="gh" style="font-size:19px;margin-top:14px">${esc(g)} <small>${l.length}</small></div><div class="glist">${l.map(([k,i])=>kRow(k,i)).join('')}</div>`).join('')
+      +(MARCAS?`<p class="src">Open Food Facts, ${esc(MARCAS.meta.license||'ODbL')}. Datos del ${esc(fmtD(MARCAS.meta.updated))}. Las fichas las aportan sus usuarios: revisa los datos al guardar.</p>`:'');
+  }else if(UI.gseg==='botellas'){
+    body=`<div class="gh">Tamaños de botella</div><div class="glist">${CAT.formats.map(([ml,l,n])=>`<div class="gi"><span><b>${esc(l)}</b>${n?`<span class="meta">${esc(n)}</span>`:''}</span><em style="background:none;color:var(--mut)">${(ml/750).toLocaleString('es-ES',{maximumFractionDigits:2})} bot.</em></div>`).join('')}</div>
+      <p class="src">Tamaños legales para vino en la UE: tranquilo ${CAT.formatsEU.tranquilo.map(x=>sizeLabel(x).split(' ·')[0]).join(', ')}; espumoso ${CAT.formatsEU.espumoso.map(x=>x===125?'12,5 cl':sizeLabel(x).split(' ·')[0]).join(', ')} (Directiva 2007/45/CE). Nombres de los grandes formatos: Comité Champagne.</p>
+      <div class="gh">Formas de botella</div><div class="glist">${CAT.shapes.map(([n,d,src])=>`<div class="gi"><span><b>${esc(n)}</b><span class="meta">${esc(d)}</span><span class="meta" style="font-size:12.5px">Fuente: ${esc(src)}</span></span></div>`).join('')}</div>
+      <div class="gh">Tipos de tapón</div><div class="glist">${CAT.closures.map(([k,n,d])=>{const c=S.items.filter(i=>i.closure===k&&i.qty>0).reduce((a,i)=>a+(+i.qty||0),0);return `<div class="gi"><span><b>${esc(n)}</b>${d?`<span class="meta">${esc(d)}</span>`:''}</span>${c?`<em>Tienes ${c}</em>`:''}</div>`}).join('')}</div>
+      <p class="src">Tapones de corcho: Institut Català del Suro (ICSURO).</p>`;
+  }else{
+    body=`<div class="gh">De dónde salen los datos</div><div class="glist" style="grid-template-columns:1fr">${CAT.sources.map(([n,d,u])=>`<a class="gi" href="${esc(u)}" target="_blank" rel="noopener" style="text-decoration:none"><span><b>${esc(n)}</b><span class="meta">${esc(d)}</span></span></a>`).join('')}</div>
+      <p class="src">La selección de vinos conocidos, las notas de cada zona y las uvas son un resumen hecho para esta app a partir de información pública. Si ves algo mal, corrígelo en la ficha de tu botella.</p>`;
+  }
+  $('#view').innerHTML=`<div class="tools" style="grid-template-columns:1fr"><input class="search" id="gq" type="search" placeholder="Buscar D.O., uva, bodega, marca…" value="${esc(UI.gq)}" aria-label="Buscar en la guía"></div>
+    ${q.length>=2?'':`<div class="chips" role="group" aria-label="Sección de la guía">${segs.map(([k,l])=>`<button class="chip" data-gseg="${k}" aria-pressed="${UI.gseg===k}">${l}</button>`).join('')}</div>`}
+    ${body}<div style="height:120px"></div>`;
+  const gi=$('#gq');gi.oninput=()=>{UI.gq=gi.value;const pos=gi.selectionStart;vGuide();const n=$('#gq');n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}};
+  $$('[data-gmq]').forEach(b=>b.onclick=()=>countryMarcas(b.dataset.gmq));
+}
+const mRow=m=>`<button class="gi ${m.kind==='aceite'?'o':''}" data-marca="${m.i}"><span><b>${esc(m.name||m.brand)}</b><span class="meta">${esc([m.name?m.brand:'',m.kind==='aceite'?'Aceite':m.type,m.region,m.country].filter(Boolean).join(' · '))}</span></span></button>`;
+function marcaSheet(i){
+  const m=MARCAS&&MARCAS[i];if(!m)return;const oil=m.kind==='aceite';const z=zoneOf(m.region,m.kind);
+  const qs=encodeURIComponent([m.brand,m.name].filter(Boolean).join(' '));
+  openSheet(oil?'Aceite':'Vino',`
+    <div class="dtop">${thumb({kind:m.kind,type:m.type||'Tinto'})}<div><h2>${esc(m.name||m.brand)}</h2><div class="meta" style="font-size:16px">${esc(m.name?m.brand:'')}</div></div></div>
+    <dl class="facts">${[['Tipo',oil?'Aceite de oliva':m.type],['País',m.country],['Zona',m.region],['Código de barras',m.codes.join(', ')]].filter(f=>f[1]).map(([a,b])=>`<div><dt>${a}</dt><dd${a==='Código de barras'?' class="codes"':''}>${esc(b)}</dd></div>`).join('')}</dl>
+    ${z?zoneBox(z):''}
+    <button class="btn ${oil?'oil':''}" id="mAdd">Añadir a mi bodega</button>
+    <div class="ext" style="margin-top:12px">${m.codes[0]?`<a href="https://world.openfoodfacts.org/product/${encodeURIComponent(m.codes[0])}" target="_blank" rel="noopener">Ver en Open Food Facts</a>`:''}${oil?'':`<a href="https://www.vivino.com/search/wines?q=${qs}" target="_blank" rel="noopener">Vivino</a>`}<a href="https://www.google.com/search?q=${qs}" target="_blank" rel="noopener">Google</a></div>
+    <p class="src">Ficha de Open Food Facts (base de datos abierta, ODbL). Revisa los datos al guardar.</p>`,()=>{
+      $('#mAdd').onclick=()=>{const d={name:m.name||m.brand,producer:m.name?m.brand:'',region:m.region,barcode:m.codes[0]||''};if(!oil&&m.type)d.type=m.type;
+        const yr=!oil&&String(d.name).match(/\b(19[5-9]\d|20[0-4]\d)\b/);if(yr){d.vintage=+yr[1];d.name=d.name.replace(yr[0],'').replace(/\s{2,}/g,' ').trim()}
+        itemForm(m.kind,d,{title:'Nueva botella',found:'Datos de la base de datos de marcas. Añade dónde la guardas.'})};
+    });
+}
+function countryMarcas(kc){
+  const [k,c]=kc.includes('|')?kc.split('|'):['vino',kc];
+  const l=MARCAS.filter(m=>m.kind===k&&m.country===c&&m.name).sort((a,b)=>(a.brand||'').localeCompare(b.brand||'','es')||a.name.localeCompare(b.name,'es'));
+  openSheet(`${k==='aceite'?'Aceites':'Vinos'} de ${esc(c)}`,`<p class="meta">${l.length.toLocaleString('es-ES')} productos con nombre.${l.length>300?' Se muestran los 300 primeros por marca; usa el buscador de la guía para encontrar uno concreto.':''}</p><div class="glist" style="grid-template-columns:1fr;margin-top:10px">${l.slice(0,300).map(mRow).join('')}</div>`);
+}
+function countrySheet(key){
+  const [kind,c]=key.split('|');
+  const zs=CAT.zones.filter(z=>!z.hidden&&z.kind===kind&&z.ccaa===c&&!['DOCa','DO','Pago','VC','IGP','DOP','IGPo'].includes(z.cat));
+  const own=ownByZone();
+  const groups=groupBy(zs,z=>z.cat==='AVA'?(z.area||'AVA'):z.cat==='W'?'Regiones conocidas':(CAT.CATL[z.cat]||''),(a,b)=>a.localeCompare(b,'es'));
+  openSheet(esc(c),`<p class="meta">${zs.length} ${zs.length===1?'zona':'zonas'}.${zs.some(z=>z.cat==='AVA')?' AVA: zonas vitícolas oficiales de EE. UU., agrupadas por estado.':''}</p>${groups.map(([g,l])=>`<div class="gh" style="font-size:19px">${esc(g)} <small>${l.length}</small></div><div class="glist" style="grid-template-columns:1fr">${l.sort((a,b)=>a.name.localeCompare(b.name,'es')).map(z=>gRow(z,own)).join('')}</div>`).join('')}`);
+}
+function grapeRow([n,c,a]){
+  const names=[n,...(a?a.split('|'):[])].map(norm);
+  const cnt=S.items.filter(i=>i.kind==='vino'&&i.qty>0&&names.some(x=>(' '+norm(i.grape)+' ').includes(' '+x+' '))).reduce((s,i)=>s+(+i.qty||0),0);
+  return `<button class="gi" ${cnt?`data-gq="${esc(n)}" data-gk="vino"`:''}><span><b>${esc(n)}</b><span class="meta">${c==='T'?'Tinta':'Blanca'}${a?' · También: '+esc(a.split('|').join(', ')):''}</span></span>${cnt?`<em>Tienes ${cnt}</em>`:''}</button>`;
+}
+let _ok=null,_okT=0;
+const ownKnown=()=>{if(!_ok||Date.now()-_okT>400){_ok=new Set(S.items.map(x=>CAT.matchName(x.name,x.kind)).filter(Boolean));_okT=Date.now()}return _ok};
+function kRow(k,i){
+  const mine=ownKnown().has(k);
+  return `<button class="gi ${k.kind==='aceite'?'o':''}" data-known="${i}"><span><b>${esc(k.name)}</b><span class="meta">${esc([k.producer,k.kind==='vino'?k.type:'',k.grape||k.variety].filter(Boolean).join(' · '))}</span></span>${mine?'<em>En tu bodega</em>':''}</button>`;
+}
+function zoneSheet(id){
+  const z=CAT&&CAT.zone(id);if(!z)return;const oil=z.kind==='aceite';
+  const mine=S.items.filter(i=>i.kind===z.kind&&zoneOfItem(i)===z).sort((a,b)=>(b.qty>0)-(a.qty>0)||a.name.localeCompare(b.name));
+  const ks=CAT.known.map((k,i)=>[k,i]).filter(([k])=>k.kind===z.kind&&zoneOf(k.region,k.kind)===z);
+  const q=encodeURIComponent((oil?'aceite ':z.cat==='W'?'vino ':'D.O. ')+z.name);
+  openSheet(esc(z.name),`
+    <div class="dobox ${oil?'o':''}" style="cursor:default"><small>${esc(CAT.CATL[z.cat])}${z.ccaa?' · '+esc(z.ccaa):''}${z.area?' · '+esc(z.area):''}</small>${z.note?`<span style="font-size:16px">${esc(z.note)}</span>`:''}${z.grapes?`<span class="meta">${oil?'Variedades':'Uvas principales'}: ${esc(z.grapes)}</span>`:''}${z.alias.length?`<span class="meta">También: ${esc(z.alias.filter(a=>!/^(VT |Vino de la Tierra)/.test(a)).join(', '))}</span>`:''}</div>
+    <h3 style="font-size:24px;margin:16px 0 8px">En tu bodega</h3>
+    ${mine.length?`<div class="glist" style="grid-template-columns:1fr">${mine.map(card).join('')}</div>`:`<p class="meta">Todavía no tienes ${oil?'aceites':'vinos'} de aquí.</p>`}
+    ${ks.length?`<h3 style="font-size:24px;margin:18px 0 8px">${oil?'Aceites':'Vinos'} conocidos de aquí</h3><div class="glist" style="grid-template-columns:1fr">${ks.map(([k,i])=>kRow(k,i)).join('')}</div>`:''}
+    ${(()=>{const ms=MARCAS?MARCAS.filter(m=>m.kind===z.kind&&m.region===z.name&&m.name).slice(0,30):[];return ms.length?`<h3 style="font-size:24px;margin:18px 0 8px">Marcas de aquí</h3><div class="glist" style="grid-template-columns:1fr">${ms.map(mRow).join('')}</div>`:''})()}
+    ${z.ref?`<p class="src">Referencia oficial: ${esc(z.ref)}</p>`:''}
+    <div class="ext" style="margin-top:14px"><a href="https://www.google.com/search?q=${q}" target="_blank" rel="noopener">Buscar en Google</a>${oil?'':`<a href="https://www.vivino.com/search/wines?q=${encodeURIComponent(z.name)}" target="_blank" rel="noopener">Vinos en Vivino</a>`}</div>`);
+}
+function knownSheet(i){
+  const k=CAT&&CAT.known[i];if(!k)return;const oil=k.kind==='aceite';const z=zoneOf(k.region,k.kind);
+  const qs=encodeURIComponent([k.producer,k.name].join(' '));
+  openSheet(oil?'Aceite':'Vino',`
+    <div class="dtop">${thumb({kind:k.kind,type:k.type||'Tinto'})}<div><h2>${esc(k.name)}</h2><div class="meta" style="font-size:16px">${esc(k.producer)}</div></div></div>
+    <dl class="facts">${[[oil?'Origen':'Región o D.O.',k.region],['Tipo',k.type],[oil?'Variedad':'Uvas',k.grape||k.variety]].filter(f=>f[1]).map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>
+    ${z?zoneBox(z):''}
+    <button class="btn ${oil?'oil':''}" id="kAdd">Añadir a mi bodega</button>
+    <div class="ext" style="margin-top:12px">${oil?`<a href="https://www.google.com/search?q=${qs}+aceite" target="_blank" rel="noopener">Google</a>`:`<a href="https://www.vivino.com/search/wines?q=${qs}" target="_blank" rel="noopener">Vivino</a><a href="https://www.google.com/search?q=${qs}+vino" target="_blank" rel="noopener">Google</a>`}</div>`,()=>{
+      $('#kAdd').onclick=()=>itemForm(k.kind,oil?{name:k.name,producer:k.producer,region:k.region,variety:k.variety}:{name:k.name,producer:k.producer,region:k.region,type:k.type,grape:k.grape},{title:'Nueva botella',found:'Datos sacados de la guía. Añade la añada y dónde la guardas.'});
+    });
+}
+
+/* ================= resumen ================= */
+const wsUrl=it=>'https://www.wine-searcher.com/find/'+[it.name,it.vintage].filter(Boolean).join(' ').toLowerCase().split(/\s+/).map(encodeURIComponent).join('+');
+function vStats(){
+  const ws=S.items.filter(i=>i.kind==='vino'&&i.qty>0),os=S.items.filter(i=>i.kind==='aceite');
+  let value=0,paid=0,pv=0,vv=0;ws.forEach(i=>{const u=unitVal(i);if(u)value+=u*i.qty;if(num(i.price)!=null)paid+=num(i.price)*i.qty;if(num(i.price)!=null&&num(i.value)!=null){pv+=num(i.price)*i.qty;vv+=num(i.value)*i.qty}});
+  const gain=pv?(vv-pv)/pv*100:null;const bottles=ws.reduce((a,i)=>a+ +i.qty,0);
+  $('#heroIn').innerHTML=`<div class="sub">${esc(S.title)}</div><h1>Resumen</h1>
+    <div class="big"><div><b>${eur(value)}</b><span>valor de la colección</span></div><div><b>${eur(paid)}</b><span>pagado</span></div></div>
+    ${gain!=null?`<span class="gain">${pct(gain)} de revalorización (${vv-pv>=0?'+':''}${eur(vv-pv)})</span>`:''}`;
+  const group=(arr,f,w=i=>+i.qty)=>{const m={};arr.forEach(i=>{const k=f(i)||'Sin indicar';m[k]=(m[k]||0)+w(i)});return Object.entries(m).sort((a,b)=>b[1]-a[1])};
+  const bars=(rows,o,fmt=x=>x)=>{const mx=Math.max(1,...rows.map(r=>r[1]));return rows.length?`<div class="bars">${rows.map(([l,n])=>`<div class="bar"><span class="lb" title="${esc(l)}">${esc(l)}</span><div class="tr"><div class="fl${o?' o':''}" style="width:${n/mx*100}%"></div></div><em>${fmt(n)}</em></div>`).join('')}</div>`:'<p class="meta">Sin datos todavía.</p>'};
+  const byStatus=[['En su punto','ok'],['Guardar','wait'],['Bébetela ya','now'],['Sin ventana','na']].map(([l,k])=>[l,ws.filter(i=>status(i).k===k).reduce((a,i)=>a+ +i.qty,0)]).filter(r=>r[1]);
+  const dec=group(ws,i=>i.vintage?Math.floor(i.vintage/5)*5+'–'+(Math.floor(i.vintage/5)*5+4):null).sort((a,b)=>String(a[0]).localeCompare(String(b[0])));
+  const withV=ws.filter(i=>num(i.price)&&num(i.value)).map(i=>({i,g:(num(i.value)-num(i.price))/num(i.price)*100})).sort((a,b)=>b.g-a.g).filter((x,k,arr)=>arr.findIndex(y=>fullName(y.i)===fullName(x.i))===k);
+  const now=new Date();const months=[];for(let k=11;k>=0;k--){const d=new Date(now.getFullYear(),now.getMonth()-k,1);months.push({key:d.getFullYear()+'-'+pad(d.getMonth()+1),l:d.toLocaleDateString('es-ES',{month:'narrow'}),n:0})}
+  S.log.filter(e=>e.kind!=='aceite').forEach(e=>{const m=months.find(x=>String(e.date).startsWith(x.key));if(m)m.n++});
+  const mx=Math.max(1,...months.map(m=>m.n));const drunk=months.reduce((a,m)=>a+m.n,0);
+  const allW=[...ws].sort((a,b)=>(unitVal(b)||0)*b.qty-(unitVal(a)||0)*a.qty);
+  $('#view').innerHTML=`
+  <div class="sec"><div class="kpis">
+    <div class="kpi"><b>${bottles}</b><span>botellas de vino (${ws.length} vinos distintos)</span></div>
+    <div class="kpi"><b>${os.reduce((a,i)=>a+(+i.qty||0),0)}</b><span>botellas de aceite cerradas</span></div>
+    <div class="kpi"><b>${drunk}</b><span>botellas abiertas en 12 meses</span></div>
+    <div class="kpi"><b>${S.places.length}</b><span>${S.places.length===1?'bodega':'bodegas'}</span></div>
+  </div></div>
+  <div class="two">
+    <div class="sec"><h2>Valor por bodega</h2>${bars(group(ws,i=>placeName(i.place),i=>(unitVal(i)||0)*i.qty),false,eur)}</div>
+    <div class="sec"><h2>Momento de la bodega</h2>${bars(byStatus)}</div>
+  </div>
+  ${withV.length?`<div class="sec"><h2>Las que más se han revalorizado</h2><div class="vals">${withV.slice(0,5).map(({i,g})=>`<button class="val" data-val="${esc(i.id)}" style="text-align:left"><span><b>${esc(fullName(i))}</b><span class="meta" style="display:block">${eur(num(i.price))} → ${eur(num(i.value))} por botella</span></span><span></span><em class="${g>=0?'up':'down'}">${pct(g)}</em></button>`).join('')}</div></div>`:''}
+  <div class="sec"><h2>Valor de cada vino</h2><p class="meta" style="margin:-4px 0 12px">Pulsa «Actualizar» para apuntar su valor actual. «Ver precio» abre su precio de mercado en Wine-Searcher.</p>
+    <div class="vals">${allW.length?allW.map(i=>{const p=num(i.price),v=num(i.value),g=p&&v?(v-p)/p*100:null;return `<div class="val"><span><b>${esc(fullName(i))}</b><span class="meta" style="display:block">${i.qty} × ${eur(unitVal(i))} · pagado ${eur(p)} · <a href="${esc(wsUrl(i))}" target="_blank" rel="noopener">ver precio</a></span></span><em class="${g==null?'':g>=0?'up':'down'}">${g==null?'':pct(g)}</em><button class="mini" data-val="${esc(i.id)}">Actualizar</button></div>`}).join(''):'<p class="meta">Sin vinos todavía.</p>'}</div></div>
+  <div class="sec"><h2>Botellas abiertas por mes</h2><div class="cols">${months.map(m=>`<div title="${m.n}"><span>${m.n||''}</span><i style="height:${Math.round(m.n/mx*80)}px"></i>${m.l}</div>`).join('')}</div></div>
+  <div class="two">
+    <div class="sec"><h2>Por tipo</h2>${bars(group(ws,i=>i.type))}</div>
+    <div class="sec"><h2>Por región</h2>${bars(group(ws,i=>i.region).slice(0,8))}</div>
+    <div class="sec"><h2>Por añada</h2>${bars(dec)}</div>
+    <div class="sec"><h2>Botellas por bodega</h2>${bars(group(S.items.filter(i=>i.qty>0),i=>placeName(i.place)))}</div>
+  </div>
+  <div class="two">
+    <div class="sec"><h2>Mis bodegas</h2><div class="panel">
+      ${S.places.map(p=>`<div class="plrow"><div><b style="font-family:var(--serif);font-size:21px">${esc(p.name)}</b><div class="meta">${esc([p.where,p.zones.length?p.zones.join(', '):''].filter(Boolean).join(' · ')||'Sin zonas')}</div></div><button class="mini" data-act="editPlace" data-id="${esc(p.id)}">Editar</button></div>`).join('')}
+      <button class="btn sec" data-act="newPlace">Añadir bodega</button>
+    </div>
+    <h2 style="font-size:28px;margin:26px 0 12px">Ajustes</h2><div class="panel"><label class="f" style="margin:0">Nombre de la app<input id="title" value="${esc(S.title)}" maxlength="40"></label></div></div>
+    <div class="sec" style="padding-bottom:130px"><h2>Copia de seguridad</h2><div class="panel">
+      <p>Los datos se guardan en este dispositivo. Haz una copia de vez en cuando, y úsala para pasar los datos al ordenador o a un móvil nuevo. Última copia: <strong>${S.lastBackup?esc(fmtD(S.lastBackup)):'nunca'}</strong>.</p>
+      <button class="btn" data-act="exportCsv">Exportar a Excel</button>
+      <button class="btn sec" data-act="backup">Guardar copia de seguridad</button>
+      <label class="filebtn">Restaurar una copia<input type="file" id="restore" accept="application/json,.json" hidden></label>
+      ${hasSample()?'<button class="btn danger" data-act="clearSample">Borrar los ejemplos</button>':''}
+    </div></div>
+  </div>`;
+}
+
+/* ================= hojas ================= */
+let onClose=null;
+function openSheet(title,html,after){
+  if(onClose){const f=onClose;onClose=null;f()}
+  $('#sheet').innerHTML=`<div class="grab"></div><div class="wrap"><div class="shead"><h2>${title}</h2><button class="x" id="xBtn" aria-label="Cerrar">✕</button></div>${html}</div>`;
+  $('#back').classList.add('open');document.body.style.overflow='hidden';
+  $('#xBtn').onclick=closeSheet;$('#sheet').scrollTop=0;
+  if(after)after();
+}
+function closeSheet(){if(onClose){const f=onClose;onClose=null;f()}$('#back').classList.remove('open');document.body.style.overflow='';$('#sheet').innerHTML=''}
+$('#back').addEventListener('click',e=>{if(e.target.id==='back')closeSheet()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#back').classList.contains('open'))closeSheet()});
+let toastT=null;
+function toast(msg,undo){
+  $('#toastMsg').textContent=msg;const b=$('#toastBtn');b.style.display=undo?'':'none';
+  b.onclick=()=>{$('#toast').classList.remove('show');undo&&undo()};
+  $('#toast').classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').classList.remove('show'),undo?6000:2800);
+}
+
+/* ================= bodegas ================= */
+function placeForm(id,then){
+  const p=id?placeOf(id):null;
+  const n=p?S.items.filter(i=>i.place===p.id).length:0;
+  openSheet(p?'Editar bodega':'Nueva bodega',`<form id="pF" novalidate>
+    <label class="f">Nombre <span class="req">*</span><input id="pName" value="${esc(p?.name||'')}" placeholder="Ej. Casa de campo" maxlength="40"></label>
+    <label class="f">Dónde está<input id="pWhere" value="${esc(p?.where||'')}" placeholder="Ej. Segovia, en el sótano"></label>
+    <label class="f">Zonas dentro de la bodega<textarea id="pZones" placeholder="Una por línea. Ej.&#10;Estante 1&#10;Estante 2&#10;Nevera">${esc((p?.zones||[]).join('\n'))}</textarea></label>
+    <p class="meta" style="margin:-6px 0 14px">Las zonas son opcionales: estantes, cajas, nevera, despensa…</p>
+    <button class="btn" type="submit">${p?'Guardar cambios':'Crear bodega'}</button>
+    ${p?`<button class="btn danger" type="button" id="pDel" style="margin-top:10px" ${n?'disabled':''}>Eliminar bodega</button>${n?`<p class="meta">Para eliminarla, primero mueve o borra sus ${n} fichas.</p>`:''}`:''}
+  </form>`,()=>{
+    $('#pName').focus();
+    $('#pF').onsubmit=e=>{e.preventDefault();const name=$('#pName').value.trim();if(!name){$('#pName').focus();return}
+      const zones=[...new Set($('#pZones').value.split(/\n|,/).map(z=>z.trim()).filter(Boolean))];
+      if(p)Object.assign(p,{name,where:$('#pWhere').value.trim(),zones});
+      else{const np={id:uid(),name,where:$('#pWhere').value.trim(),zones};S.places.push(np);UI.place=np.id}
+      save();closeSheet();render();toast(p?'Bodega guardada':'Bodega creada');then&&then()};
+    const d=$('#pDel');if(d)d.onclick=()=>{const i=S.places.indexOf(p);S.places.splice(i,1);if(UI.place===p.id)UI.place='all';save();closeSheet();render();toast('Bodega eliminada',()=>{S.places.splice(i,0,p);save();render()})};
+  });
+}
+function quickPlace(name){const np={id:uid(),name,where:'',zones:[]};S.places.push(np);save();render();toast(`Bodega «${name}» creada`)}
+
+/* ================= detalle ================= */
+function detail(id){
+  const it=getItem(id);if(!it)return;
+  const s=status(it),oil=it.kind==='aceite';
+  const facts=oil?[['Almazara',it.producer],['Tipo',it.type],['Variedad',it.variety],['Origen',it.region],['Cosecha',fmtD(it.harvest)],['Abierta el',fmtD(it.openedDate)],['Dónde está',where(it)],['Formato',sizeLabel(it.size)],['Compra',[fmtD(it.purchaseDate),it.store].filter(Boolean).join(' · ')],['Código de barras',it.barcode]]
+    :[['Bodega o productor',it.producer],['Tipo',it.type],['Añada',it.vintage],['Uva',it.grape],['Región',it.region],['Graduación',it.alcohol],['Ventana de consumo',(()=>{const w=wineWindow(it);return w.f||w.t?`${w.f||'?'}–${w.t||'?'}${w.est?' (estimada)':''}`:''})()],['Dónde está',where(it)],['Formato',sizeLabel(it.size)],['Tapón',closureLabel(it.closure)],['Compra',[fmtD(it.purchaseDate),it.store].filter(Boolean).join(' · ')],['Código de barras',it.barcode]];
+  const ts=S.tastings.filter(t=>t.itemId===it.id).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  const qs=encodeURIComponent([it.producer,it.name,it.vintage].filter(Boolean).join(' '));
+  openSheet(oil?'Aceite':'Vino',`
+    <div class="dtop">${thumb(it)}<div><h2>${esc(fullName(it))}</h2><div class="meta" style="font-size:16px">${esc([it.producer,oil?it.variety:it.region].filter(Boolean).join(' · '))}</div>
+      <div class="qty" style="text-align:left;margin-top:10px">${it.qty} <small style="display:inline">${oil?(it.qty==1?'cerrada':'cerradas'):(it.qty==1?'botella':'botellas')}</small></div></div></div>
+    <div class="status-box s-${s.k}"><strong>${s.l}</strong><span>${esc(s.d)}</span></div>
+    <div class="btns">
+      ${oil&&it.openedDate?`<button class="btn oil" id="dFinish">Botella terminada</button>`:''}
+      ${it.qty>0?`<button class="btn ${oil?'oil':''}" id="dOpen" ${!(oil&&it.openedDate)?'style="grid-column:1/-1"':''}>Abrir una botella</button>`:''}
+      <button class="btn sec" id="dAdd">Añadir botellas</button>
+      <button class="btn sec" id="dMove">Mover</button>
+    </div>
+    <dl class="facts">${facts.filter(f=>f[1]).map(([k,x])=>`<div><dt>${k}</dt><dd>${esc(x)}</dd></div>`).join('')}</dl>
+    ${(()=>{const z=zoneOfItem(it);return z?zoneBox(z):''})()}
+    ${it.notes?`<div class="notes">${esc(it.notes)}</div>`:''}
+    <div class="meta">Más información en internet:</div>
+    <div class="ext">${oil?`<a href="https://www.google.com/search?q=${qs}+aceite" target="_blank" rel="noopener">Google</a>`:`<a href="https://www.vivino.com/search/wines?q=${qs}" target="_blank" rel="noopener">Vivino</a><a href="${esc(wsUrl(it))}" target="_blank" rel="noopener">Wine-Searcher</a><a href="https://www.google.com/search?q=${qs}+vino" target="_blank" rel="noopener">Google</a>`}${it.barcode?`<a href="https://world.openfoodfacts.org/product/${encodeURIComponent(it.barcode)}" target="_blank" rel="noopener">Open Food Facts</a>`:''}</div>
+    ${ts.length?`<h3 style="font-size:24px;margin:18px 0 8px">Catas</h3>${ts.map(t=>`<div class="t" style="margin-bottom:8px"><span class="r">${'★'.repeat(+t.rating||0)}</span> <span class="meta">${esc(fmtD(t.date))}${t.with?' · con '+esc(t.with):''}</span>${t.note?`<p>${esc(t.note)}</p>`:''}</div>`).join('')}`:''}
+    <div class="btns" style="margin-top:18px"><button class="btn sec" id="dEdit">Editar</button><button class="btn sec" id="dDup">Duplicar</button></div>
+    <button class="btn danger" id="dDel" style="margin-top:10px">Eliminar ficha</button>`,()=>{
+      const o=$('#dOpen');if(o)o.onclick=()=>openBottle(id);
+      const f=$('#dFinish');if(f)f.onclick=()=>{const prev=it.openedDate;it.openedDate=null;save();render();detail(id);toast('Botella terminada',()=>{it.openedDate=prev;save();render();detail(id)})};
+      $('#dAdd').onclick=()=>qtySheet(id);
+      $('#dMove').onclick=()=>moveSheet(id);
+      $('#dEdit').onclick=()=>itemForm(it.kind,{...it},{editId:id});
+      $('#dDup').onclick=()=>{const c=JSON.parse(JSON.stringify(it));delete c.id;delete c.openedDate;delete c.sample;delete c.barcode;c.qty=1;itemForm(c.kind,c,{title:'Duplicar'})};
+      $('#dDel').onclick=()=>{const i=S.items.indexOf(it);S.items.splice(i,1);save();closeSheet();render();toast('Ficha eliminada',()=>{S.items.splice(i,0,it);save();render()})};
+    });
+}
+function openBottle(id){
+  const it=getItem(id);if(!it)return;const prevQ=it.qty,prevO=it.openedDate;
+  it.qty=Math.max(0,(+it.qty||0)-1);
+  const entry={id:uid(),itemId:it.id,name:fullName(it),kind:it.kind,date:today()};S.log.push(entry);
+  if(it.kind==='aceite'){it.openedDate=today();save();render();detail(id);toast('Aceite abierto',()=>{it.qty=prevQ;it.openedDate=prevO;S.log=S.log.filter(e=>e!==entry);save();render();detail(id)});return}
+  save();render();
+  openSheet('¡Salud!',`<p style="margin-top:0">Has abierto <strong>${esc(fullName(it))}</strong>. ${it.qty==1?'Queda 1 botella':`Quedan ${it.qty} botellas`} en ${esc(where(it))}.</p>
+    <p class="meta">¿Quieres apuntar qué tal está? Puedes hacerlo ahora o más tarde desde Catas.</p>
+    <div class="btns"><button class="btn sec" id="oLater">Ahora no</button><button class="btn" id="oNote">Apuntar cata</button></div>
+    <button class="link" id="oUndo" style="margin-top:8px">Deshacer, no la he abierto</button>`,()=>{
+      $('#oLater').onclick=closeSheet;$('#oNote').onclick=()=>tastingForm({itemId:id});
+      $('#oUndo').onclick=()=>{it.qty=prevQ;S.log=S.log.filter(e=>e!==entry);save();render();detail(id)};
+    });
+}
+function qtySheet(id){
+  const it=getItem(id);
+  openSheet('Añadir botellas',`<p style="margin-top:0">${esc(fullName(it))}. Ahora hay ${it.qty} en ${esc(where(it))}.</p>
+    <label class="f">¿Cuántas botellas añades?<input id="qAdd" type="number" inputmode="numeric" min="1" value="1"></label>
+    <button class="btn ${it.kind==='aceite'?'oil':''}" id="qOk">Añadir</button>`,()=>{
+      $('#qOk').onclick=()=>{const n=parseInt($('#qAdd').value,10);if(n>0){it.qty=(+it.qty||0)+n;save();render();detail(id);toast(`${n} ${n==1?'botella añadida':'botellas añadidas'}`)}};
+    });
+}
+const zoneOpts=pid=>(placeOf(pid)?.zones||[]).map(z=>`<option value="${esc(z)}">`).join('');
+const zoneField=(pid,val,idp='')=>`<label class="f">Sitio exacto<input id="${idp}zone" value="${esc(val||'')}" list="${idp}zoneL" placeholder="Ej. Estante 3, nevera…" autocomplete="off"></label><datalist id="${idp}zoneL">${zoneOpts(pid)}</datalist>`;
+const placeSelect=(cur,idp='',label='Dónde se guarda')=>`<label class="f">${label} <span class="req">*</span><select id="${idp}place">${S.places.map(p=>`<option value="${esc(p.id)}"${cur===p.id?' selected':''}>${esc(p.name)}</option>`).join('')}<option value="__new">Nueva bodega…</option></select></label>`;
+const newPlaceField=(idp='')=>`<label class="f" id="${idp}newPW" style="display:none">Nombre de la nueva bodega<input id="${idp}newP" placeholder="Ej. Casa de campo"></label>`;
+function bindPlaceZone(idp=''){
+  const ps=$('#'+idp+'place');const sync=()=>{$('#'+idp+'newPW').style.display=ps.value==='__new'?'':'none';$('#'+idp+'zoneL').innerHTML=zoneOpts(ps.value)};
+  ps.onchange=()=>{sync();if(ps.value==='__new')$('#'+idp+'newP').focus()};if(!S.places.length)ps.value='__new';sync();
+}
+function resolvePlace(idp=''){
+  let pid=$('#'+idp+'place').value;
+  if(pid==='__new'){const n=($('#'+idp+'newP').value||'').trim();if(!n){$('#'+idp+'newP').focus();return null}const np={id:uid(),name:n,where:'',zones:[]};S.places.push(np);pid=np.id}
+  const z=($('#'+idp+'zone').value||'').trim();const p=placeOf(pid);if(p&&z&&!p.zones.includes(z))p.zones.push(z);
+  return{pid,zone:z};
+}
+function moveSheet(id){
+  const it=getItem(id);
+  openSheet('Mover botellas',`<p style="margin-top:0">${esc(fullName(it))}. Ahora ${it.qty==1?'está':'están'} en <strong>${esc(where(it))}</strong>.</p>
+    ${it.qty>1?`<label class="f">¿Cuántas mueves?<input id="mN" type="number" inputmode="numeric" min="1" max="${it.qty}" value="${it.qty}"></label>`:''}
+    ${placeSelect(it.place,'m','Llevar a')}${newPlaceField('m')}${zoneField(it.place,it.zone,'m')}
+    <button class="btn" id="mOk">Mover</button>`,()=>{
+      bindPlaceZone('m');
+      $('#mOk').onclick=()=>{const r=resolvePlace('m');if(!r)return;const n=it.qty>1?Math.min(it.qty,Math.max(1,parseInt($('#mN').value,10)||1)):it.qty;
+        if(n>=it.qty){it.place=r.pid;it.zone=r.zone;save();render();detail(id)}
+        else{const c=JSON.parse(JSON.stringify(it));c.id=uid();c.qty=n;c.place=r.pid;c.zone=r.zone;delete c.openedDate;it.qty-=n;S.items.push(c);save();render();detail(c.id)}
+        toast(`${n} ${n==1?'botella movida':'botellas movidas'} a ${placeName(r.pid)}`)};
+    });
+}
+function valueSheet(id){
+  const it=getItem(id);
+  openSheet('Valor actual',`<p style="margin-top:0">${esc(fullName(it))}.</p>
+    <p class="meta">Consulta su precio de mercado en <a href="${esc(wsUrl(it))}" target="_blank" rel="noopener">Wine-Searcher</a> y apúntalo aquí.</p>
+    <div class="g2"><label class="f">Precio de compra (€)<input id="vP" type="number" inputmode="decimal" step="0.01" min="0" value="${esc(it.price??'')}"></label>
+    <label class="f">Valor actual (€)<input id="vNew" type="number" inputmode="decimal" step="0.01" min="0" value="${esc(it.value??'')}"></label></div>
+    <button class="btn" id="vOk">Guardar</button>
+    ${it.valueHistory?.length?`<h3 style="font-size:22px;margin:18px 0 6px">Historial</h3>${[...it.valueHistory].reverse().map(h=>`<div class="meta">${esc(fmtD(h.date))}: ${eur(h.value)}</div>`).join('')}`:''}`,()=>{
+      $('#vOk').onclick=()=>{const v=num($('#vNew').value);it.price=num($('#vP').value);if(v!==num(it.value)&&v!=null)(it.valueHistory=it.valueHistory||[]).push({date:today(),value:v});it.value=v;save();closeSheet();render();toast('Valor guardado')};
+    });
+}
+
+/* ================= formulario de botella ================= */
+let photoData=null;
+function nameOptions(kind){
+  const own=[...new Set(S.items.filter(i=>i.kind===kind).map(i=>i.name))];
+  const kn=CAT?CAT.known.filter(k=>k.kind===kind&&!own.includes(k.name)):[];
+  return own.map(n=>`<option value="${esc(n)}">`).join('')+kn.map(k=>`<option value="${esc(k.name)}">${esc([k.producer,k.region].filter(Boolean).join(' · '))}</option>`).join('');
+}
+function regOptions(kind){
+  if(!CAT)return (kind==='aceite'?OREG:WREG).map(r=>`<option value="${esc(r)}">`).join('');
+  return CAT.zones.filter(z=>z.kind===kind).map(z=>`<option value="${esc(z.name)}">${esc([CATS[z.cat],z.ccaa].filter(Boolean).join(' · '))}</option>`).join('');
+}
+function itemForm(kind,d={},opts={}){
+  const editing=!!opts.editId;const oil=kind==='aceite';
+  photoData=d.photo||null;
+  const pid=d.place||(UI.place!=='all'?UI.place:S.places[0]?.id);
+  const f=(id,label,type='text',val='',extra='')=>`<label class="f">${label}<input id="${id}" name="${id}" type="${type}" value="${esc(val??'')}" ${extra}></label>`;
+  const sel=(id,label,list,val)=>`<label class="f">${label}<select id="${id}" name="${id}">${list.map(o=>`<option${o===val?' selected':''}>${esc(o)}</option>`).join('')}</select></label>`;
+  openSheet(editing?'Editar':opts.title||'Nueva botella',`
+    ${editing?'':`<div class="kind" role="group" aria-label="Tipo de botella"><button type="button" class="w" data-k="vino" aria-pressed="${!oil}">Vino</button><button type="button" class="o" data-k="aceite" aria-pressed="${oil}">Aceite</button></div>`}
+    ${opts.found?`<div class="found ${opts.foundWarn?'warn':''}">${esc(opts.found)}</div>`:''}
+    <form id="itemF" novalidate>
+      <div class="photo"><div class="thumb" id="ph">${imgOf(d)?`<img src="${esc(imgOf(d))}" alt="">`:bottle({kind,type:d.type||'Tinto'})}</div>
+        <div class="grow">${editing?'':`<button type="button" class="filebtn" data-act="scanFromForm">${ICON.barcode}Escanear</button>`}
+        <label class="filebtn">${ICON.label}${imgOf(d)?'Cambiar foto':'Hacer foto'}<input type="file" id="photo" accept="image/*" capture="environment" hidden></label></div></div>
+      ${f('name','Nombre <span class="req">*</span>','text',d.name,`placeholder="${oil?'Ej. Reserva Familiar Picual':'Ej. Viña Ardanza Reserva'}" autocomplete="off"`)}
+      <div class="sugg" id="sugg" hidden></div>
+      <div class="hint" id="catHint" hidden></div>
+      <div class="err" id="eName">Escribe el nombre.</div>
+      <div class="g2">${sel('type','Tipo',oil?OTYPES:WTYPES,d.type||(oil?'Virgen extra':'Tinto'))}
+        ${oil?f('harvest','Fecha de cosecha','date',d.harvest):f('vintage','Añada','number',d.vintage,'inputmode="numeric" min="1900" max="2100" placeholder="2019"')}</div>
+      <div class="g2">${placeSelect(pid)}${f('qty',oil?'Botellas cerradas':'Botellas','number',d.qty??1,'inputmode="numeric" min="0"')}</div>
+      ${newPlaceField()}${zoneField(pid,d.zone)}
+      ${f('producer',oil?'Almazara o marca':'Bodega o productor','text',d.producer,'list="prodL" autocomplete="off"')}
+      <datalist id="prodL">${[...new Set([...S.items.filter(i=>i.kind===kind).map(i=>i.producer),...(CAT?CAT.known.filter(k=>k.kind===kind).map(k=>k.producer):[])].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es')).map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+      <details class="more"${editing||opts.title||d.region||d.grape||d.variety?' open':''}><summary>Más detalles (opcional)</summary>
+        <div class="g2">${oil?f('variety','Variedad de aceituna','text',d.variety,'placeholder="Picual, Arbequina…" list="varL"'):f('grape','Uva','text',d.grape,'placeholder="Tempranillo…" list="grapeL"')}
+        ${f('region',oil?'Origen o DOP':'Región o D.O.','text',d.region,`list="${oil?'oregL':'regL'}"`)}</div>
+        <div class="g2">${f('price','Precio de compra (€)','number',d.price,'inputmode="decimal" step="0.01" min="0"')}
+        ${oil?f('openedDate','Fecha de apertura','date',d.openedDate):f('alcohol','Graduación','text',d.alcohol,'placeholder="14 % vol"')}</div>
+        ${oil?'':`<div class="g2">${f('drinkFrom','Beber desde (año)','number',d.drinkFrom,'inputmode="numeric" min="1900" max="2150"')}${f('drinkTo','Beber hasta (año)','number',d.drinkTo,'inputmode="numeric" min="1900" max="2150"')}</div>
+        <p class="meta" style="margin:-6px 0 14px">Si lo dejas vacío, la app lo estima según el tipo y la añada.</p>`}
+        ${CAT?`<div class="g2"><label class="f">Formato<select id="size" name="size"><option value="">${oil?'Sin indicar':'75 cl · botella'}</option>${(oil?CAT.oilFormats.map(x=>[x[0],x[1]]):CAT.formats.filter(x=>x[0]!==750)).map(x=>`<option value="${x[0]}"${String(d.size)===String(x[0])?' selected':''}>${esc(x[1])}</option>`).join('')}</select></label>
+        ${oil?'':`<label class="f">Tapón<select id="closure" name="closure"><option value="">No lo sé</option>${CAT.closures.map(c=>`<option value="${c[0]}"${d.closure===c[0]?' selected':''}>${esc(c[1])}</option>`).join('')}</select></label>`}</div>`:''}
+        <div class="g2">${f('purchaseDate','Fecha de compra','date',d.purchaseDate)}${f('store','Dónde la compraste','text',d.store)}</div>
+        <label class="f">Notas<textarea id="notes" name="notes">${esc(d.notes||'')}</textarea></label>
+      </details>
+      <datalist id="regL">${regOptions('vino')}</datalist>
+      <datalist id="oregL">${regOptions('aceite')}</datalist>
+      <datalist id="varL">${OLIVES.map(r=>`<option value="${r}">`).join('')}</datalist>
+      <datalist id="grapeL">${GRAPES.map(r=>`<option value="${r}">`).join('')}</datalist>
+      <button class="btn ${oil?'oil':''}" type="submit" style="margin-top:12px">${editing?'Guardar cambios':'Guardar botella'}</button>
+    </form>`,()=>{
+      $$('.kind [data-k]').forEach(b=>b.onclick=()=>{const cur=collect();const nd={...d,...cur,photo:photoData};delete nd.type;itemForm(b.dataset.k,nd,opts)});
+      bindPlaceZone();
+      const ty=$('#type');let tyTouched=!!d.type;ty.onchange=()=>{tyTouched=true;if(!photoData&&!d.photoUrl)$('#ph').innerHTML=bottle({kind,type:ty.value})};
+      const nm=$('#name');const fill=()=>{if(!CAT)return;const k=CAT.matchName(nm.value,kind);const h=$('#catHint');if(!k){h.hidden=true;return}
+        const set=(id,v)=>{const e=$('#'+id);if(e&&v&&!e.value.trim()){e.value=v;return 1}return 0};
+        let n=set('producer',k.producer)+set('region',k.region)+(oil?set('variety',k.variety):set('grape',k.grape));
+        if(!oil&&k.type&&!tyTouched&&WTYPES.includes(k.type)){ty.value=k.type;ty.onchange();tyTouched=false;n++}
+        const yr=!oil&&nm.value.match(/\b(19[5-9]\d|20[0-4]\d)\b/);if(yr&&!$('#vintage').value){$('#vintage').value=yr[1];nm.value=nm.value.replace(yr[0],'').replace(/\s{2,}/g,' ').trim();n++}
+        if(n){const det=$('details.more');if(det&&(k.region||k.grape||k.variety))det.open=true}
+        h.textContent='Está en la guía: '+[k.producer,k.region].filter(Boolean).join(' · ')+(n?'. Datos completados.':'');h.hidden=false};
+      nm.addEventListener('change',fill);
+      loadData();
+      const sg=$('#sugg');let sgList=[];
+      const showSugg=()=>{const q=nm.value.trim();if(!CAT||q.length<3){sg.hidden=true;return}
+        const qn=norm(q).replace(/\b(19|20)\d\d\b/g,'').trim();
+        const mine=[...new Map(S.items.filter(i=>i.kind===kind&&i.id!==opts.editId&&norm(i.name+' '+i.producer).includes(qn)).map(i=>[norm(i.name),i])).values()].slice(0,3).map(i=>({src:'p',name:i.name,brand:i.producer,type:i.type,region:i.region,grape:i.grape,variety:i.variety}));
+        const kn=CAT.known.filter(k=>k.kind===kind&&norm(k.name+' '+k.producer).includes(qn)).slice(0,4).map(k=>({src:'g',name:k.name,brand:k.producer,type:k.type,region:k.region,grape:k.grape,variety:k.variety}));
+        const mk=searchMarcas(qn,kind,8).filter(m=>m.name).map(m=>({src:'m',name:m.name,brand:m.brand,type:m.type,region:m.region,country:m.country}));
+        sgList=[...mine,...kn,...mk].filter((x,i,a)=>a.findIndex(y=>norm(y.name)===norm(x.name)&&norm(y.brand)===norm(x.brand))===i).slice(0,8);
+        if(!sgList.length||(sgList.length===1&&norm(sgList[0].name)===norm(q))){sg.hidden=true;return}
+        sg.innerHTML=sgList.map((x,i)=>`<button type="button" data-sg="${i}"><b>${esc(x.name)}</b><span>${esc([x.brand,x.type,x.region||x.country].filter(Boolean).join(' · '))}</span></button>`).join('');sg.hidden=false};
+      let sgT=0;nm.addEventListener('input',()=>{clearTimeout(sgT);sgT=setTimeout(showSugg,120)});
+      nm.addEventListener('blur',()=>setTimeout(()=>{sg.hidden=true},200));
+      sg.onclick=e=>{const b=e.target.closest('[data-sg]');if(!b)return;const x=sgList[+b.dataset.sg];if(!x)return;
+        const yr=nm.value.match(/\b(19[5-9]\d|20[0-4]\d)\b/);nm.value=x.name;
+        if(yr&&!oil&&$('#vintage')&&!$('#vintage').value)$('#vintage').value=yr[1];
+        const set=(id,v)=>{const el=$('#'+id);if(el&&v&&!el.value.trim())el.value=v};
+        set('producer',x.brand);set('region',x.region);if(oil)set('variety',x.variety);else set('grape',x.grape);
+        if(!oil&&x.type&&WTYPES.includes(x.type)&&!tyTouched){ty.value=x.type;ty.onchange();tyTouched=false}
+        if(x.region||x.grape||x.variety){const det=$('details.more');if(det)det.open=true}
+        sg.hidden=true;const h=$('#catHint');h.textContent=x.src==='g'?'Datos de la guía.':x.src==='p'?'Datos de una botella que ya tienes.':'Datos de Open Food Facts. Revísalos.';h.hidden=false};nm.addEventListener('input',()=>{if(CAT&&CAT.matchName(nm.value,kind)&&CAT.known.some(k=>k.kind===kind&&k.name===nm.value))fill()});
+      $('#photo').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{photoData=await toDataURL(await resize(file,560,.74));$('#ph').innerHTML=`<img src="${photoData}" alt="">`}catch(x){toast('No se pudo leer la foto')}};
+      $('#itemF').onsubmit=e=>{e.preventDefault();const v=collect();
+        if(!v.name){$('#eName').style.display='block';$('#name').focus();return}
+        const r=resolvePlace();if(!r)return;
+        delete v.place;delete v.zone;
+        const base=editing?getItem(opts.editId):{id:uid(),created:today()};
+        const rec={...d,...base,...v,place:r.pid,zone:r.zone,kind,photo:photoData,qty:Math.max(0,parseInt(v.qty,10)||0)};
+        delete rec.sample;
+        ['vintage','price','drinkFrom','drinkTo','size'].forEach(k=>{if(k in rec)rec[k]=num(rec[k])});
+        if(editing)Object.assign(base,rec);else S.items.push(rec);
+        save();closeSheet();
+        const tab=kind==='aceite'?'aceites':'bodega';if(UI.tab!==tab)setTab(tab);else render();
+        toast(editing?'Cambios guardados':'Botella guardada');
+      };
+    });
+}
+function collect(){const fd=new FormData($('#itemF'));const o={};for(const[k,v]of fd.entries())if(typeof v==='string')o[k]=v.trim();['place','zone'].forEach(k=>{const e=$('#'+k);if(e)o[k]=e.value.trim()});return o}
+function resize(file,max,q){return new Promise((res,rej)=>{const url=URL.createObjectURL(file);const img=new Image();img.onerror=()=>{URL.revokeObjectURL(url);rej()};img.onload=()=>{const s=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);c.toBlob(b=>b?res(b):rej(),'image/jpeg',q)};img.src=url})}
+const toDataURL=blob=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsDataURL(blob)});
+
+/* ================= escáner ================= */
+const OCR_LIB='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+const QR_LIB='https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js';
+let reader=null;
+function stopReader(){if(reader){const r=reader;reader=null;try{r.stop().then(()=>r.clear()).catch(()=>{})}catch(e){}}}
+function scanSheet(kindHint){
+  openSheet('Escanear botella',`
+    <div class="scanopts">
+      <button class="scanopt" id="sBar"><span class="ic">${ICON.barcode}</span><span><b>Código de barras</b><span>Apunta la cámara al código de la contraetiqueta. La app busca el producto en una base de datos abierta.</span></span></button>
+      <label class="scanopt"><span class="ic">${ICON.label}</span><span><b>Foto de la etiqueta</b><span>Haz una foto de la etiqueta delantera. La app lee el nombre, la añada, la D.O. y la uva.</span></span><input type="file" id="sLabel" accept="image/*" capture="environment" hidden></label>
+      <button class="scanopt" id="sHand"><span class="ic" style="background:var(--soft);color:var(--ink)">${ICON.pen}</span><span><b>Escribirlo a mano</b><span>Rellena la ficha tú mismo.</span></span></button>
+    </div>
+    <p class="meta" style="margin-top:14px">Funciona mejor con buena luz y la etiqueta recta. Después podrás revisar y corregir todo antes de guardar.</p>`,()=>{
+      $('#sBar').onclick=()=>barcodeSheet(kindHint);
+      $('#sLabel').onchange=e=>{const f=e.target.files[0];if(f)labelScan(f,kindHint)};
+      $('#sHand').onclick=()=>itemForm(kindHint||'vino');
+    });
+}
+function barcodeSheet(kindHint){
+  openSheet('Código de barras',`<div id="reader"></div>
+    <div class="found warn" id="bMsg" style="margin-top:12px">Preparando la cámara…</div>
+    <label class="filebtn">O elige una foto del código<input type="file" id="bFile" accept="image/*" hidden></label>
+    <div class="g2" style="margin-top:12px"><label class="f">O escribe los números<input id="bCode" inputmode="numeric" placeholder="8410000000000"></label><div style="display:flex;align-items:end;margin-bottom:14px"><button class="btn sec" id="bGo">Buscar</button></div></div>`,async()=>{
+      onClose=stopReader;
+      const msg=t=>{const m=$('#bMsg');if(m)m.textContent=t};
+      $('#bGo').onclick=()=>{const c=$('#bCode').value.replace(/\D/g,'');if(c.length>=8)lookupBarcode(c,kindHint);else msg('El código debe tener al menos 8 números.')};
+      try{await loadScript(QR_LIB)}catch(e){msg('No se pudo cargar el lector. Comprueba la conexión a internet o escribe los números.');return}
+      if(!$('#reader'))return;
+      const H=window.Html5Qrcode,F=window.Html5QrcodeSupportedFormats;
+      const formats=F?[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E]:undefined;
+      $('#bFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;stopReader();msg('Leyendo la foto…');try{const tmp=new H('reader',{formatsToSupport:formats,verbose:false});const code=await tmp.scanFile(f,false);lookupBarcode(code,kindHint)}catch(x){msg('No se encontró ningún código en la foto. Prueba con otra más cercana y nítida.')}};
+      try{
+        reader=new H('reader',{formatsToSupport:formats,verbose:false});
+        await reader.start({facingMode:'environment'},{fps:10,qrbox:(w,h)=>({width:Math.floor(Math.min(300,w*0.85)),height:Math.floor(Math.min(160,h*0.5))})},code=>{stopReader();lookupBarcode(code,kindHint)},()=>{});
+        msg('Apunta al código de barras de la contraetiqueta.');
+      }catch(e){reader=null;msg('No se pudo abrir la cámara. Usa una foto del código o escribe los números.')}
+    });
+}
+async function lookupBarcode(code,kindHint){
+  code=String(code).replace(/\D/g,'');
+  const mine=S.items.find(i=>i.barcode===code);
+  if(mine){openSheet('Ya la tienes',`<div class="dtop">${thumb(mine)}<div><h2>${esc(fullName(mine))}</h2><div class="meta">${esc(where(mine))} · ${mine.qty} ${mine.qty==1?'botella':'botellas'}</div></div></div>
+      <div class="btns"><button class="btn sec" id="yNew">Es otra añada</button><button class="btn" id="yAdd">Añadir 1 botella</button></div>`,()=>{
+      $('#yAdd').onclick=()=>{mine.qty=(+mine.qty||0)+1;save();render();detail(mine.id);toast('Botella añadida')};
+      $('#yNew').onclick=()=>{const c=JSON.parse(JSON.stringify(mine));delete c.id;delete c.vintage;delete c.openedDate;delete c.sample;c.qty=1;itemForm(c.kind,c,{title:'Nueva añada',found:'Datos copiados de la ficha que ya tienes. Cambia la añada.'})};
+    });return}
+  openSheet('Buscando…',`<p>Buscando el código <strong>${esc(code)}</strong>…</p><div class="prog"><i style="width:60%"></i></div>`);
+  await loadData();
+  const loc=CODES&&CODES.get(normCode(code));
+  if(loc&&(loc.name||loc.brand)){
+    const k=loc.kind;const dr={barcode:code,name:loc.name||loc.brand,producer:loc.name?loc.brand:'',region:loc.region};
+    if(k==='vino'){const yr=String(loc.name).match(/\b(19[5-9]\d|20[0-4]\d)\b/);if(yr){dr.vintage=+yr[1];dr.name=dr.name.replace(yr[0],'').replace(/\s{2,}/g,' ').trim()}if(loc.type)dr.type=loc.type}
+    const kk=CAT?CAT.matchName(dr.name,k):null;
+    if(kk){dr.producer=dr.producer||kk.producer;dr.region=dr.region||kk.region;if(k==='vino'){if(kk.type)dr.type=kk.type;dr.grape=kk.grape}else if(kk.variety)dr.variety=kk.variety}
+    itemForm(k,dr,{found:`Encontrado en la base de datos de marcas: ${[dr.name,dr.producer].filter(Boolean).join(' · ')}${loc.country?' ('+loc.country+')':''}. Revisa los datos antes de guardar.`,title:'Nueva botella'});return}
+  let p=null;
+  try{const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,product_name_es,generic_name_es,brands,categories_tags,origins,manufacturing_places,labels,image_front_url,image_front_small_url`);if(r.ok){const d=await r.json();if(d.status===1)p=d.product}}catch(e){}
+  const draft={barcode:code};let kind=kindHint||'vino',found;
+  if(p){
+    const cats=(p.categories_tags||[]).join(' ');
+    if(/olive-oil|aceite|huile/.test(cats))kind='aceite';else if(/wine|vino|cava|champagne/.test(cats))kind='vino';
+    const nm=String(p.product_name_es||p.product_name||'').trim();
+    const brand=String(p.brands||'').split(',')[0].trim();
+    const yr=nm.match(/\b(19[5-9]\d|20[0-4]\d)\b/);
+    draft.name=nm.replace(/\b(19[5-9]\d|20[0-4]\d)\b/,'').replace(/\s{2,}/g,' ').trim()||brand;
+    if(brand&&norm(brand)!==norm(draft.name))draft.producer=brand;
+    if(kind==='vino'){if(yr)draft.vintage=+yr[1];draft.type=/sparkling|espumoso|cava|champagne/.test(cats)?'Espumoso':/rose|rosado/.test(cats)?'Rosado':/white|blanco/.test(cats)?'Blanco':/sweet|dulce|dessert/.test(cats)?'Dulce':/fortified|sherry|jerez|generoso/.test(cats)?'Generoso':'Tinto'}
+    else draft.type=/organic|ecologico|bio/.test(cats+' '+String(p.labels||'').toLowerCase())?'Virgen extra ecológico':/virgin|virgen/.test(cats)&&!/extra/.test(cats)?'Virgen':'Virgen extra';
+    const txt=[nm,p.generic_name_es,p.origins,p.manufacturing_places,cats.replace(/[a-z]{2}:/g,' ').replace(/-/g,' ')].join(' ');
+    const zz=CAT?CAT.findZone(txt,kind):null;const reg=zz?zz.name:findIn(txt,kind==='aceite'?OREG0:WREG0);if(reg)draft.region=reg;
+    const kk=CAT?(CAT.matchName(draft.name,kind)||CAT.matchText([nm,brand].join(' '),kind)):null;
+    if(kk){draft.producer=draft.producer||kk.producer;draft.region=draft.region||kk.region;if(kind==='vino'){if(kk.type)draft.type=kk.type;draft.grape=kk.grape}else if(kk.variety)draft.variety=kk.variety}
+    const gv=findAll(txt,kind==='aceite'?OLIVES:GRAPES);if(gv.length){if(kind==='aceite')draft.variety=gv.join(', ');else draft.grape=gv.join(', ')}
+    const img=safeUrl(p.image_front_small_url||p.image_front_url);if(img)draft.photoUrl=img;
+    found=`Encontrado en Open Food Facts: ${[draft.name,draft.producer].filter(Boolean).join(' · ')}. Revisa los datos antes de guardar.`;
+  }else found=`El código ${code} no está en la base de datos. Rellena la ficha y la próxima vez que lo escanees la app la reconocerá.`;
+  itemForm(kind,draft,{found,foundWarn:!p,title:'Nueva botella'});
+}
+const wordRe=x=>new RegExp('(^|[^a-z0-9])'+reEsc(norm(x))+'($|[^a-z0-9])');
+const findIn=(txt,list)=>{const t=norm(txt);return [...list].sort((a,b)=>b.length-a.length).find(x=>wordRe(x).test(t))||null};
+const findAll=(txt,list)=>{const t=norm(txt);const out=[];[...list].sort((a,b)=>b.length-a.length).forEach(x=>{if(wordRe(x).test(t)&&!out.some(o=>norm(o).includes(norm(x))))out.push(x)});return out.slice(0,4)};
+
+async function labelScan(file,kindHint){
+  let photo=null;try{photo=await toDataURL(await resize(file,560,.74))}catch(e){}
+  openSheet('Leyendo la etiqueta…',`${photo?`<div class="pick"><div class="thumb"><img src="${photo}" alt=""></div></div>`:''}<p id="oMsg">Preparando el lector de texto…</p><div class="prog"><i id="oBar"></i></div><p class="meta">La primera vez tarda un poco más porque descarga el diccionario español.</p>`);
+  const msg=t=>{const m=$('#oMsg');if(m)m.textContent=t};const bar=p=>{const b=$('#oBar');if(b)b.style.width=Math.round(p*100)+'%'};
+  let data=null;
+  try{
+    await loadScript(OCR_LIB);
+    const big=await resize(file,1800,.9);
+    const worker=await Tesseract.createWorker('spa',1,{logger:m=>{if(m.status==='recognizing text'){msg('Leyendo el texto…');bar(.3+m.progress*.7)}else{msg('Cargando el lector…');bar(Math.min(.3,(m.progress||0)*.3))}}});
+    const r=await worker.recognize(big);data=r.data;await worker.terminate();
+  }catch(e){itemForm(kindHint||'vino',{photo},{found:'No se pudo leer la etiqueta (¿sin conexión?). Rellena la ficha a mano.',foundWarn:true,title:'Nueva botella'});return}
+  const draft=parseLabel(data,kindHint);draft.photo=photo;
+  const known=draft._known;delete draft._known;
+  const got=[['nombre',draft.name],['añada',draft.vintage],['cosecha',draft.harvest],['bodega',draft.producer],['D.O.',draft.region],['uva',draft.grape],['variedad',draft.variety],['graduación',draft.alcohol]].filter(x=>x[1]).map(x=>x[0]);
+  itemForm(draft.kind,draft,{found:known?`Reconocido en la guía: ${known}. Revisa la añada y los datos antes de guardar.`:got.length?`Leído de la etiqueta: ${got.join(', ')}. Revisa que esté bien antes de guardar.`:'No se pudo leer bien la etiqueta. Prueba con más luz o rellénala a mano.',foundWarn:got.length<2,title:'Nueva botella'});
+}
+function parseLabel(data,kindHint){
+  const lines=(data.lines||[]).map(l=>({t:String(l.text||'').replace(/\s+/g,' ').trim(),h:(l.bbox?(l.bbox.y1-l.bbox.y0):0),c:l.confidence||0})).filter(l=>l.t.length>=2&&l.c>=40);
+  const all=lines.map(l=>l.t).join('\n')||String(data.text||'');
+  const n=norm(all);
+  const d={};
+  d.kind=/aceite|oliva|aove|olive oil|almazara/.test(n)?'aceite':/\bvino\b|bodega|vendimia|crianza|reserva|tinto|blanco|% ?vol|denominacion|cava|rioja|ribera/.test(n)?'vino':(kindHint||'vino');
+  const yrs=[...all.matchAll(/\b(19[5-9]\d|20[0-4]\d)\b/g)].map(m=>+m[1]).filter(y=>y<=new Date().getFullYear());
+  const regList=d.kind==='aceite'?OREG:WREG;
+  if(d.kind==='vino'){
+    if(yrs.length)d.vintage=Math.max(...yrs);
+    d.type=/\bcava\b|brut|espumoso|champagne|nature\b|sparkling/.test(n)?'Espumoso':/rosado|\brose\b/.test(n)?'Rosado':/\bblanco\b|\bwhite\b|albarino|verdejo|godello/.test(n)?'Blanco':/\bfino\b|manzanilla|amontillado|oloroso|palo cortado/.test(n)?'Generoso':/\bdulce\b|moscatel|pedro ximenez/.test(n)?'Dulce':'Tinto';
+    const g=findAll(all,GRAPES);if(g.length)d.grape=g.join(', ');
+  }else{
+    const camp=all.match(/(?:campa[ñn]a|cosecha)\D{0,6}(20\d\d)/i);
+    const y=camp?+camp[1]:(yrs.length?Math.max(...yrs):null);if(y)d.harvest=y+'-11-01';
+    d.type=/ecologic|organic|\bbio\b/.test(n)?'Virgen extra ecológico':/virgen extra|extra virgin|aove/.test(n)?'Virgen extra':/virgen/.test(n)?'Virgen':'Virgen extra';
+    const v=findAll(all,OLIVES);if(v.length)d.variety=v.join(', ');
+  }
+  const r=findIn(all,regList);if(r)d.region=r;
+  const alc=all.match(/(\d{1,2}(?:[.,]\d)?)\s*%\s*vol/i);if(alc)d.alcohol=alc[1].replace('.',',')+' % vol';
+  const junk=/(\d{3,}|%|\bml\b|\bcl\b|litro|embotellad|contiene|sulfit|denominaci|producto de|product of|registro|lote|consumir|www|\.com|\.es\b|alcohol|\bvol\b|ingredient|valor energ|r\.?e\.?g)/i;
+  const generic=/^(vino|vino tinto|vino blanco|tinto|blanco|rosado|reserva|gran reserva|crianza|roble|cosecha|aceite|aceite de oliva|aceite de oliva virgen extra|virgen extra|extra virgin olive oil|spain|espana|product of spain|red wine|white wine)$/;
+  const isReg=t=>{const x=findIn(t,regList);return x&&norm(t).replace(/denominacion de origen( calificada| protegida)?|d\.?o\.?(ca|q|p)?\.?/g,'').replace(/[^a-z ]/g,'').trim().length<=norm(x).length+2};
+  const cand=lines.filter(l=>/\p{L}{3,}/u.test(l.t)&&!junk.test(l.t)&&!generic.test(norm(l.t).replace(/[^a-z ]/g,'').trim())&&l.t.length<=42&&!isReg(l.t)&&!(d.vintage&&l.t.trim()===String(d.vintage)));
+  const isProd=t=>/\b(bodegas?|vi[nñ]as?|vinos|cellers?|ch[aâ]teau|domaine|almazara|cooperativa|hermanos|marqu[eé]s|pago|cortijo|finca|s\.?a\.?t?\.?|s\.?l\.?)(\s|$)/i.test(t);
+  const byH=[...cand].sort((a,b)=>b.h-a.h);
+  const prod=cand.find(l=>isProd(l.t));
+  const name=byH.find(l=>l!==prod);
+  const clean=t=>t.replace(/[^\p{L}\p{N}\s'’·&.\-º]/gu,'').replace(/\s{2,}/g,' ').trim();
+  const fix=t=>t===t.toUpperCase()?titleCase(t):t;
+  if(name){let nm=fix(clean(name.t));
+    const cl=byH.find(l=>l!==name&&l!==prod&&/^(reserva|gran reserva|crianza|roble|selecci[oó]n especial|reserva especial|vendimia seleccionada)$/i.test(l.t.trim()));
+    if(cl)nm+=' '+fix(clean(cl.t));
+    else{const m=n.match(/\b(gran reserva|reserva|crianza)\b/);if(m&&!norm(nm).includes(m[1]))nm+=' '+m[1]}
+    d.name=fix(nm).replace(/\b(gran reserva|reserva|crianza|roble)\b/gi,w=>w[0].toUpperCase()+w.slice(1).toLowerCase())}
+  const varOnly=t=>{const v=findAll(t,d.kind==='aceite'?OLIVES:GRAPES);return v.length&&norm(t).replace(/[^a-z ]/g,' ').split(/\s+/).filter(w=>w&&!/^(y|e|de|con)$/.test(w)).length<=v.join(' ').split(/\s+/).length};
+  const prod2=prod||cand.find(l=>l!==name&&l.t.trim().split(/\s+/).length>=2&&!/\d/.test(l.t)&&!varOnly(l.t)&&!/^(reserva|gran reserva|crianza|roble|selecci[oó]n especial|reserva especial|vendimia seleccionada)$/i.test(l.t.trim()));
+  if(prod2)d.producer=fix(clean(prod2.t));
+  if(CAT){
+    const z=CAT.findZone(all,d.kind);if(z)d.region=z.name;
+    const k=CAT.matchText(all,d.kind);
+    if(k){const cls=(n.match(/\b(gran reserva|reserva|crianza|roble)\b/)||[])[1];
+      d.name=k.name+(cls&&!norm(k.name).includes(cls)?' '+cls[0].toUpperCase()+cls.slice(1):'');
+      d.producer=k.producer;if(!z)d.region=k.region;
+      if(d.kind==='vino'){if(k.type)d.type=k.type;if(k.grape)d.grape=k.grape}else if(k.variety)d.variety=k.variety;
+      d._known=k.name}
+  }
+  return d;
+}
+
+/* ================= catas ================= */
+function tastingForm({id,itemId}){
+  const t=id?S.tastings.find(x=>x.id===id):null;const it=getItem(t?.itemId||itemId);
+  let rating=t?.rating||0;
+  const wines=S.items.filter(i=>i.kind==='vino').sort((a,b)=>a.name.localeCompare(b.name));
+  openSheet(t?'Editar cata':'Nueva cata',`<form id="tF" novalidate>
+    <label class="f">Vino<select id="tItem"><option value="">Otro vino (escribir abajo)</option>${wines.map(w=>`<option value="${esc(w.id)}"${it&&it.id===w.id?' selected':''}>${esc(fullName(w))}</option>`).join('')}</select></label>
+    <label class="f" id="tNameW">Nombre del vino<input id="tName" value="${esc(t&&!it?t.name:'')}" placeholder="Ej. Un vino que probé en un restaurante"></label>
+    <div class="f" style="margin-bottom:14px">Nota<div class="stars" id="stars">${[1,2,3,4,5].map(n=>`<button type="button" data-r="${n}" aria-label="${n} estrellas">★</button>`).join('')}</div></div>
+    <div class="g2"><label class="f">Fecha<input id="tDate" type="date" value="${esc(t?.date||today())}"></label><label class="f">Con quién<input id="tWith" value="${esc(t?.with||'')}"></label></div>
+    <label class="f">Qué comisteis<input id="tFood" value="${esc(t?.food||'')}"></label>
+    <label class="f">Impresiones<textarea id="tNote" placeholder="Aroma, sabor, si repetirías…">${esc(t?.note||'')}</textarea></label>
+    <button class="btn" type="submit">Guardar cata</button></form>`,()=>{
+      const paint=()=>$$('#stars button').forEach(b=>b.classList.toggle('on',+b.dataset.r<=rating));paint();
+      $$('#stars button').forEach(b=>b.onclick=()=>{rating=+b.dataset.r;paint()});
+      const si=$('#tItem');const sync=()=>{$('#tNameW').style.display=si.value?'none':''};si.onchange=sync;sync();
+      $('#tF').onsubmit=e=>{e.preventDefault();const w=getItem(si.value);const name=w?fullName(w):$('#tName').value.trim();if(!name){$('#tName').focus();return}
+        const rec={id:t?.id||uid(),itemId:w?.id||null,name,date:$('#tDate').value||today(),rating,with:$('#tWith').value.trim(),food:$('#tFood').value.trim(),note:$('#tNote').value.trim()};
+        if(t){Object.assign(t,rec);delete t.sample}else S.tastings.push(rec);
+        save();closeSheet();setTab('catas');toast('Cata guardada')};
+    });
+}
+
+/* ================= ¿qué abro hoy? ================= */
+function pickSheet(occ){
+  occ=occ||'diario';
+  const fits={diario:['Tinto','Blanco','Rosado'],carne:['Tinto'],pescado:['Blanco','Rosado','Espumoso'],aperitivo:['Espumoso','Blanco','Generoso','Rosado'],fiesta:['Espumoso','Tinto']}[occ];
+  const pool=S.items.filter(i=>i.kind==='vino'&&i.qty>0&&(UI.place==='all'||i.place===UI.place)&&['ok','now'].includes(status(i).k));
+  let c=pool.filter(i=>fits.includes(i.type));if(!c.length)c=pool;
+  const score=i=>(status(i).k==='now'?100:0)+(occ==='fiesta'?(unitVal(i)||0)/5:occ==='diario'?-(unitVal(i)||0)/5:0)+Math.random()*12;
+  c.sort((a,b)=>score(b)-score(a));const it=c[0];
+  openSheet('¿Qué abro hoy?',`<div class="chips" role="group" aria-label="Ocasión">${OCC.map(o=>`<button class="chip" data-occ="${o.k}" aria-pressed="${o.k===occ}">${o.l}</button>`).join('')}</div>
+    ${it?`<div class="pick">${thumb(it)}<h3>${esc(fullName(it))}</h3><div class="meta">${esc([it.producer,it.region].filter(Boolean).join(' · '))}</div>
+      <div class="loc" style="justify-content:center">${ICON.pin}${esc(where(it))}</div><span class="pill s-${status(it).k}">${status(it).l}</span>
+      <p class="meta">${esc(status(it).d)}</p></div>
+      <div class="btns"><button class="btn sec" id="pAgain">Otra sugerencia</button><button class="btn" id="pOpen">Abrir esta</button></div>`
+      :emptyMsg('Nada listo todavía','No hay vinos en su punto aquí. Añade botellas o revisa su ventana de consumo.')}`,()=>{
+      $$('[data-occ]').forEach(b=>b.onclick=()=>pickSheet(b.dataset.occ));
+      if(it){$('#pAgain').onclick=()=>pickSheet(occ);$('#pOpen').onclick=()=>openBottle(it.id)}
+    });
+}
+
+/* ================= exportar / copia ================= */
+function download(name,text,type){
+  let ok=false;
+  if(!inFrame){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);ok=true}catch(e){}}
+  if(!ok){openSheet('Copiar datos',`<p style="margin-top:0">Aquí no se pueden descargar archivos. Copia el texto y pégalo en un archivo llamado <strong>${esc(name)}</strong>.</p><textarea class="out" id="outT" readonly>${esc(text)}</textarea><button class="btn" id="cpy" style="margin-top:10px">Copiar</button>`,()=>{$('#cpy').onclick=async()=>{try{await navigator.clipboard.writeText(text);toast('Copiado')}catch(e){$('#outT').select();toast('Selecciona y copia el texto')}}})}
+  return ok;
+}
+function exportCsv(){
+  const n=v=>v==null||v===''?'':String(v).replace('.',',');
+  const cols=['Clase','Nombre','Bodega / Almazara','Tipo','Añada','Cosecha','Uva / Variedad','Región','Botellas','Dónde está','Zona','Precio (€)','Valor (€)','Estado','Beber desde','Beber hasta','Abierta el','Fecha de compra','Tienda','Código de barras','Formato','Tapón','Notas'];
+  const rows=S.items.map(i=>[i.kind==='aceite'?'Aceite':'Vino',i.name,i.producer,i.type,i.vintage,i.harvest,i.grape||i.variety,i.region,i.qty,placeName(i.place),i.zone,n(i.price),n(i.value),status(i).l,i.drinkFrom,i.drinkTo,i.openedDate,i.purchaseDate,i.store,i.barcode,sizeLabel(i.size),closureLabel(i.closure),i.notes]);
+  const csv='\ufeff'+[cols,...rows].map(r=>r.map(c=>{const s=String(c??'');return /[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}).join(';')).join('\r\n');
+  download(`bodega-${today()}.csv`,csv,'text/csv;charset=utf-8');
+}
+async function backup(){
+  const name=`bodega-copia-${today()}.json`,text=JSON.stringify(S);
+  const done=m=>{S.lastBackup=today();save();render();if(m)toast(m)};
+  /* en el móvil: menú de compartir (Archivos, iCloud, Drive, correo, WhatsApp…) */
+  if(navigator.canShare&&matchMedia('(pointer:coarse)').matches){try{const file=new File([text],name,{type:'application/json'});if(navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Copia de '+S.title});return done('Copia guardada')}}catch(e){if(e&&e.name==='AbortError')return}}
+  const ok=download(name,text,'application/json');done(ok?'Copia guardada en Descargas':'')
+}
+function restore(file){
+  if(!file)return;const fr=new FileReader();
+  fr.onload=()=>{try{const d=JSON.parse(fr.result);if(!Array.isArray(d.items))throw 0;const old=S;S=migrate(d);save();render();toast('Copia restaurada',()=>{S=old;save();render()})}catch(e){toast('Ese archivo no es una copia válida')}};
+  fr.readAsText(file);
+}
+
+/* ================= eventos ================= */
+document.addEventListener('click',e=>{
+  const t=e.target;if(!(t instanceof Element))return;
+  if(t.closest('#sheet')&&!t.closest('[data-act],[data-place],[data-val],[data-zone],[data-known],[data-gq],[data-marca],[data-country],.card'))return;
+  const tab=t.closest('[data-tab]');if(tab){setTab(tab.dataset.tab);return}
+  const pl=t.closest('[data-place]');if(pl){UI.place=pl.dataset.place;if(!['bodega','aceites'].includes(UI.tab))setTab('bodega');else render();return}
+  const qp=t.closest('[data-quickplace]');if(qp){quickPlace(qp.dataset.quickplace);return}
+  const cd=t.closest('.card[data-id]');if(cd){detail(cd.dataset.id);return}
+  const st=t.closest('[data-st]');if(st){UI.st=st.dataset.st;render();return}
+  const ost=t.closest('[data-ost]');if(ost){UI.ost=ost.dataset.ost;render();return}
+  const nt=t.closest('[data-ntopic]');if(nt){UI.ntopic=nt.dataset.ntopic;render();return}
+  const gs=t.closest('[data-gseg]');if(gs){UI.gseg=gs.dataset.gseg;render();return}
+  const zn=t.closest('[data-zone]');if(zn){zoneSheet(zn.dataset.zone);return}
+  const kn=t.closest('[data-known]');if(kn){knownSheet(+kn.dataset.known);return}
+  const mc=t.closest('[data-marca]');if(mc){marcaSheet(+mc.dataset.marca);return}
+  const co=t.closest('[data-country]');if(co){countrySheet(co.dataset.country);return}
+  const gq=t.closest('[data-gq]');if(gq){closeSheet();const k=gq.dataset.gk;if(k==='aceite'){UI.oq=gq.dataset.gq;UI.ost='all';setTab('aceites')}else{UI.q=gq.dataset.gq;UI.st='all';UI.type='all';setTab('bodega')}return}
+  const val=t.closest('[data-val]');if(val&&!t.closest('a')){valueSheet(val.dataset.val);return}
+  const et=t.closest('[data-edit-t]');if(et){tastingForm({id:et.dataset.editT});return}
+  const dt=t.closest('[data-del-t]');if(dt){const i=S.tastings.findIndex(x=>x.id===dt.dataset.delT);if(i<0)return;const [old]=S.tastings.splice(i,1);save();render();toast('Cata borrada',()=>{S.tastings.splice(i,0,old);save();render()});return}
+  const a=t.closest('[data-act]');if(!a)return;
+  const act=a.dataset.act,kindHint=UI.tab==='aceites'?'aceite':'vino';
+  if(act==='scan')S.places.length?scanSheet(kindHint):placeForm(null,()=>scanSheet(kindHint));
+  else if(act==='scanFromForm')scanSheet($('.kind [aria-pressed=true]')?.dataset.k||kindHint);
+  else if(act==='add')S.places.length?itemForm(kindHint):placeForm(null,()=>itemForm(kindHint));
+  else if(act==='pick')pickSheet();
+  else if(act==='newPlace')placeForm();
+  else if(act==='editPlace')placeForm(a.dataset.id);
+  else if(act==='newTasting')tastingForm({});
+  else if(act==='clearSample'){const old=JSON.parse(JSON.stringify(S));S.items=S.items.filter(i=>!i.sample);S.tastings=S.tastings.filter(x=>!x.sample);S.log=S.log.filter(l=>!l.sample);save();render();toast('Ejemplos borrados',()=>{S=old;save();render()})}
+  else if(act==='exportCsv')exportCsv();
+  else if(act==='backup')backup();
+});
+document.addEventListener('input',e=>{
+  if(e.target.id==='q'){UI.q=e.target.value;rerenderKeepFocus()}
+  else if(e.target.id==='oq'){UI.oq=e.target.value;rerenderKeepFocus()}
+});
+document.addEventListener('change',e=>{
+  const id=e.target.id;
+  if(id==='sort'){UI.sort=e.target.value;render()}
+  else if(id==='ftype'){UI.type=e.target.value;render()}
+  else if(id==='title'){S.title=e.target.value.trim()||'La Bodega de Papá';save();render()}
+  else if(id==='restore')restore(e.target.files[0]);
+});
+$('#fab').onclick=()=>{if(UI.tab==='catas')return tastingForm({});const k=UI.tab==='aceites'?'aceite':'vino';S.places.length?itemForm(k):placeForm(null,()=>itemForm(k))};
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS.some(x=>x[0]===h)&&h!==UI.tab){UI.tab=h;render()}});
+addEventListener('claude:export',e=>e.detail.setRows('#list',S.items.map(i=>({Clase:i.kind==='aceite'?'Aceite':'Vino',Nombre:fullName(i),'Bodega o almazara':i.producer||'',Botellas:String(i.qty),'Dónde está':where(i),Estado:status(i).l}))));
+window.__parseLabel=parseLabel;
+
+/* ================= arranque ================= */
+(async()=>{
+  await idbOpen();
+  let d=await idbGet();
+  if(!d){try{const r=localStorage.getItem(DBN);if(r)d=JSON.parse(r)}catch(e){}}
+  S=d&&Array.isArray(d.items)?migrate(d):seed();
+  if(!d||d.v!==2)save();
+  try{navigator.storage?.persist?.()}catch(e){}
+  const h=location.hash.slice(1);UI.tab=TABS.some(x=>x[0]===h)?h:'bodega';
+  render();
+  loadNews();
+  if('serviceWorker' in navigator&&!inFrame&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+  /* deja descargadas las bases de datos para que el escáner funcione sin cobertura */
+  setTimeout(async()=>{try{if(!navigator.onLine||!window.caches||!navigator.serviceWorker?.controller)return;for(const f of ['datos/mundo.json','datos/marcas.json'])if(!(await caches.match(f)))await fetch(f)}catch(e){}},6000);
+})();
+}
+</script>
+</body>
+</html>
